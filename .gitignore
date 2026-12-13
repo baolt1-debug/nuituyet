@@ -1,0 +1,8 @@
+# dữ liệu kho gốc (Excel): không đưa lên GitHub
+*.xlsx
+# công cụ / skill của bên thứ ba, không phải mã của dự án
+.agents/
+.claude/skills/
+.claude/settings.local.json
+# file sinh ra khi chạy Python
+__pycache__/

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xuất nhập tồn · Kho Núi Tuyết</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"
+        integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<!-- ĐĂNG NHẬP -->
+<form id="dangNhap" class="khung dang-nhap" hidden>
+  <h1>Kho Núi Tuyết</h1>
+  <p>Đăng nhập để xem tồn và ghi phiếu nhập/xuất.</p>
+  <label>Tên đăng nhập hoặc email <input id="email" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+  <label>Mật khẩu <span class="o-mk"><input id="matKhau" type="password" required autocomplete="current-password">
+    <button type="button" class="hien-mk" id="hienMk" aria-pressed="false" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button></span></label>
+  <button class="nut chinh">Đăng nhập</button>
+  <div id="baoDangNhap" class="bao" role="alert"></div>
+</form>
+
+<div id="app" class="bo-cuc" hidden>
+  <a class="bo-qua" href="#noiDung">Bỏ qua tới nội dung</a>
+  <!-- SIDEBAR: chức năng -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-dau">
+      <div class="sb-ten">Kho Núi Tuyết<span>xuất nhập tồn</span></div>
+      <button class="sb-gon" id="thuGon" aria-expanded="true" aria-label="Thu gọn menu" title="Thu gọn menu">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg>
+      </button>
+    </div>
+    <nav class="sb-muc" role="tablist" aria-label="Chức năng" aria-orientation="vertical">
+      <button role="tab" id="tab-ton" aria-controls="trang-ton" aria-selected="true" title="Tồn kho">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+        <span class="nhan">Tồn kho</span></button>
+      <button role="tab" id="tab-phieu" aria-controls="trang-phieu" aria-selected="false" title="Nhập / Xuất">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></svg>
+        <span class="nhan">Nhập / Xuất</span></button>
+      <button role="tab" id="tab-lichsu" aria-controls="trang-lichsu" aria-selected="false" title="Lịch sử">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span class="nhan">Lịch sử</span></button>
+      <button role="tab" id="tab-danhmuc" aria-controls="trang-danhmuc" aria-selected="false" title="Danh mục">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        <span class="nhan">Danh mục</span></button>
+      <button role="tab" id="tab-nguoidung" aria-controls="trang-nguoidung" aria-selected="false" title="Người dùng" hidden>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="nhan">Người dùng</span></button>
+      <button role="tab" id="tab-nhatky" aria-controls="trang-nhatky" aria-selected="false" title="Nhật ký" hidden>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>
+        <span class="nhan">Nhật ký</span></button>
+    </nav>
+    <div class="sb-chan">
+      <span id="email-dn"></span>
+      <button class="nut toi nho" id="dangXuat" title="Đăng xuất">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        <span class="nhan">Đăng xuất</span></button>
+    </div>
+  </aside>
+  <div class="man-che" id="manChe" hidden></div>
+
+  <div class="noi-dung">
+  <header class="thanh-tren">
+    <button class="nut-menu" id="nutMenu" aria-controls="sidebar" aria-expanded="false" aria-label="Mở menu">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <h1 id="tieuDe">Tồn kho</h1>
+  </header>
+
+  <main id="noiDung" tabindex="-1">
+    <!-- TỒN KHO -->
+    <section id="trang-ton" class="khung" role="tabpanel" aria-labelledby="tab-ton">
+      <form class="loc" id="locTon">
+        <label>Tìm kiếm <input id="tonQ" type="search" size="40" placeholder="Tên SAP, batch, đvt, chủng loại, kho, vị trí…"></label>        <span class="dem" id="tonDem" aria-live="polite"></span>
+      </form>
+      <div class="bang"><table>
+        <thead><tr><th>Tên SAP</th><th>Batch</th><th>Đvt</th><th>Chủng loại</th><th>Kho</th><th>Vị trí</th>
+          <th class="so">Nhập</th><th class="so">Xuất</th><th class="so">Tồn</th><th>Phát sinh cuối</th></tr></thead>
+        <tbody id="tonBody"></tbody>
+      </table></div>
+      <div class="chan">
+        <span>Bấm vào một dòng để mở thẻ kho của mã đó.</span>
+        <span class="phan-trang"><button class="nut nho" id="tonTruoc">Trang trước</button><button class="nut nho" id="tonSau">Trang sau</button></span>
+      </div>
+    </section>
+
+    <!-- PHIẾU NHẬP / XUẤT -->
+    <section id="trang-phieu" class="khung" role="tabpanel" aria-labelledby="tab-phieu" hidden>
+      <form id="phieu" class="phieu" autocomplete="off">
+        <div>
+          <fieldset>
+            <legend>Phiếu</legend>
+            <div class="luoi">
+              <div>
+                <span class="mo" style="display:block;font-size:12.5px;font-weight:500" id="nhanLoai">Loại hình</span>
+                <div class="chon-loai" role="radiogroup" aria-labelledby="nhanLoai" style="margin-top:4px">
+                  <input type="radio" name="loai_hinh" id="lh-xuat" value="XUẤT" checked><label for="lh-xuat">Xuất</label>
+                  <input type="radio" name="loai_hinh" id="lh-nhap" value="NHẬP"><label for="lh-nhap">Nhập</label>
+                </div>
+              </div>
+              <label><span class="bat-buoc">Ngày</span><input id="f_ngay" type="date" required></label>
+              <label>Kho <select id="f_nguon"></select></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Hàng</legend>
+            <div class="luoi">
+              <label class="rong"><span class="bat-buoc">Tên SAP</span><input id="f_ten_sap" required>
+                <small class="goi-moi" id="moi_ten_sap" hidden>Mới · sẽ tự thêm vào danh mục khi lưu</small></label>
+              <label>Batch <input id="f_batch">
+                <small class="goi-moi" id="moi_batch" hidden>Mới · sẽ tự thêm vào danh mục khi lưu</small></label>
+              <label><span class="bat-buoc">Số lượng</span><input id="f_so_luong" type="number" step="any" min="0" required inputmode="decimal"></label>
+              <label>Đvt <input id="f_dvt">
+                <small class="goi-moi" id="moi_dvt" hidden>Mới · sẽ tự thêm vào danh mục khi lưu</small></label>
+              <label>Vị trí <input id="f_vi_tri">
+                <small class="goi-moi" id="moi_vi_tri" hidden>Mới · sẽ tự thêm vào danh mục khi lưu</small></label>
+              <label>Chủng loại <input id="f_chung_loai">
+                <small class="goi-moi" id="moi_chung_loai" hidden>Mới · sẽ tự thêm vào danh mục khi lưu</small></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Bàn giao</legend>
+            <div class="luoi">
+              <label>Người nhận bàn giao <input id="f_nguoi_nhan"></label>
+              <label>Bộ phận/đội <input id="f_bo_phan"></label>
+              <label><span id="nhanNv">Nhân viên xuất kho</span> <input id="f_nv_xuat_kho"></label>
+              <label class="rong">Ghi chú <input id="f_ghi_chu"></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <aside class="so-ton" id="soTon" aria-live="polite">
+          <h2>Tồn theo Tên SAP + Batch</h2>
+          <div class="ma" id="tonMa">Chưa chọn mã</div>
+          <dl>
+            <dt>Hiện tại</dt><dd class="lon" id="tonHienTai">—</dd>
+            <dt id="nhanBienDong">Phiếu này</dt><dd id="tonBienDong">—</dd>
+            <dt>Sau phiếu</dt><dd id="tonSauPhieu">—</dd>
+          </dl>
+          <div class="vi-tri-ton" id="viTriTon" hidden>
+            <h3>Vị trí còn tồn <span class="mo">(bấm để chọn)</span></h3>
+            <div id="dsViTri"></div>
+            <p id="viTriGhiChu"></p>
+          </div>
+          <div class="canh-bao"><span id="canhBao"></span></div>
+          <button class="nut chinh" id="luu">Lưu phiếu</button>
+          <div id="baoPhieu" class="bao" role="alert"></div>
+        </aside>
+      </form>
+    </section>
+
+    <!-- LỊCH SỬ -->
+    <section id="trang-lichsu" class="khung" role="tabpanel" aria-labelledby="tab-lichsu" hidden>
+      <form class="loc" id="locLs">
+        <label>Tên SAP <input id="lsQ" type="search" size="24"></label>
+        <label>Loại hình <select id="lsLoai"><option value="">Tất cả</option><option>NHẬP</option><option>XUẤT</option><option>TỒN ĐẦU</option></select></label>
+        <label>Từ ngày <input id="lsTu" type="date"></label>
+        <label>Đến ngày <input id="lsDen" type="date"></label>
+        <button class="nut chinh">Lọc</button>
+        <span class="dem" id="lsDem" aria-live="polite"></span>
+      </form>
+      <div class="bang"><table>
+        <thead><tr><th>Ngày</th><th>Loại hình</th><th>Tên SAP</th><th>Batch</th><th class="so">Số lượng</th><th>Đvt</th>
+          <th>Kho</th><th>Vị trí</th><th>Người nhận</th><th>Bộ phận/đội</th><th>NV xuất kho</th><th>Người cập nhật</th><th>Ghi chú</th></tr></thead>
+        <tbody id="lsBody"></tbody>
+      </table></div>
+      <div class="chan">
+        <span class="phan-trang"><button class="nut nho" id="lsTruoc">Trang trước</button><button class="nut nho" id="lsSau">Trang sau</button></span>
+      </div>
+    </section>
+
+    <!-- DANH MỤC -->
+    <section id="trang-danhmuc" class="khung" role="tabpanel" aria-labelledby="tab-danhmuc" hidden>
+      <div id="loaiDm" class="loai-dm" role="group" aria-label="Loại danh mục"></div>
+      <div class="loc">
+        <form id="themDm" style="display:contents">
+          <label>Thêm vào <span id="tenLoaiDm"></span><input id="dmGiaTri" size="34" required maxlength="300"></label>
+          <button class="nut chinh" id="dmThem">Thêm</button>
+        </form>
+        <label class="tach">Tìm trong danh mục <input id="dmQ" type="search" size="26"></label>
+        <span class="dem" id="dmDem" aria-live="polite"></span>
+      </div>
+      <div id="baoDm" class="bao" role="alert"></div>
+      <div class="bang" style="margin-top:12px"><table>
+        <thead><tr><th>Giá trị</th><th>Ngày thêm</th><th class="so"><span class="mo">Thao tác</span></th></tr></thead>
+        <tbody id="dmBody"></tbody>
+      </table></div>
+      <div class="chan"><span>Không phân biệt hoa/thường: "Mét" và "MÉT" là một mục. Sửa hay xóa danh mục chỉ đổi gợi ý nhập liệu, không đổi phiếu đã ghi.</span></div>
+    </section>
+
+    <!-- NGƯỜI DÙNG (chỉ admin) -->
+    <section id="trang-nguoidung" class="khung" role="tabpanel" aria-labelledby="tab-nguoidung" hidden>
+      <form class="loc" id="taoNd" autocomplete="off">
+        <label><span class="bat-buoc">Tên đăng nhập hoặc email</span><input id="ndEmail" required size="26" autocapitalize="none" spellcheck="false" placeholder="vd: kho1 hoặc ten@congty.vn"></label>
+        <label><span class="bat-buoc">Mật khẩu</span><input id="ndMatKhau" required minlength="8" size="16" autocomplete="new-password" placeholder="ít nhất 8 ký tự"></label>
+        <label>Họ tên <input id="ndHoTen" size="22"></label>
+        <label>Vai trò <select id="ndVaiTro"><option value="nhan_vien">Nhân viên</option><option value="admin">Admin</option></select></label>
+        <button class="nut chinh" id="ndTao">Tạo người dùng</button>
+        <span class="dem" id="ndDem" aria-live="polite"></span>
+      </form>
+      <div id="baoNd" class="bao" role="alert"></div>
+      <div class="bang" style="margin-top:12px"><table>
+        <thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
+        <tbody id="ndBody"></tbody>
+      </table></div>
+      <div class="chan"><span>Người dùng đăng nhập bằng tên đăng nhập (hoặc email) và mật khẩu tạo ở đây. Chỉ admin thấy mục này. Nhật ký và khôi phục chỉ dành cho tài khoản baolt1@daidung.vn.</span></div>
+    </section>
+
+    <!-- NHẬT KÝ THAO TÁC (chỉ admin) -->
+    <section id="trang-nhatky" class="khung" role="tabpanel" aria-labelledby="tab-nhatky" hidden>
+      <form class="loc" id="locNk">
+        <label>Người thao tác <select id="nkNguoi"><option value="">Tất cả</option></select></label>
+        <label>Thao tác trên <select id="nkLoai"><option value="">Tất cả</option><option value="giao_dich">Phiếu nhập / xuất</option>
+          <option value="danh_muc">Danh mục</option><option value="nguoi_dung">Người dùng</option></select></label>
+        <label>Từ ngày <input id="nkTu" type="date"></label>
+        <label>Đến ngày <input id="nkDen" type="date"></label>
+        <span class="dem" id="nkDem" aria-live="polite"></span>
+      </form>
+      <div id="baoNk" class="bao" role="alert"></div>
+      <div class="bang" style="margin-top:12px"><table>
+        <thead><tr><th>Thời gian</th><th>Người thao tác</th><th>Thao tác</th><th>Nội dung</th><th class="so"><span class="mo">Khôi phục</span></th></tr></thead>
+        <tbody id="nkBody"></tbody>
+      </table></div>
+      <div class="chan">
+        <span>Khôi phục = đảo ngược thao tác đó. Muốn lùi nhiều bước thì khôi phục lần lượt từ dòng mới nhất.</span>
+        <span class="phan-trang"><button class="nut nho" id="nkTruoc">Trang trước</button><button class="nut nho" id="nkSau">Trang sau</button></span>
+      </div>
+    </section>
+  </main>
+  </div>
+</div>
+
+<!-- THẺ KHO 1 MÃ -->
+<dialog id="theKho" aria-labelledby="theTieuDe">
+  <div class="the-dau">
+    <div>
+      <h2 id="theTieuDe"></h2>
+      <p id="thePhu"></p>
+    </div>
+    <button class="nut nho" id="theDong">Đóng</button>
+  </div>
+  <div class="tong" id="theTong"></div>
+  <div class="bang" id="theBang"><table>
+    <thead><tr><th>Ngày</th><th class="so">Nhập</th><th class="so">Xuất</th><th class="so">Tồn sau</th><th>Đvt</th><th>Vị trí</th>
+      <th>Người nhận</th><th>Bộ phận/đội</th><th>NV xuất kho</th><th>Người cập nhật</th><th>Ghi chú</th></tr></thead>
+    <tbody id="theBody"></tbody>
+  </table></div>
+</dialog>
+
+</body>
+</html>
