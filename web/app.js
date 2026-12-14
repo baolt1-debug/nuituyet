@@ -99,6 +99,7 @@ $('dangNhap').onsubmit = async e => {
   location.reload();
 };
 $('dangXuat').onclick = async () => {
+  await boGiuCho();
   const { error } = await goi(sb.auth.signOut());
   if (error) await sb.auth.signOut({ scope: 'local' }); // mất mạng vẫn phải xóa phiên trên máy (máy kho dùng chung)
   location.reload();
@@ -363,18 +364,20 @@ const loaiHinh = () => document.querySelector('input[name=loai_hinh]:checked').v
 async function capNhatTon() {
   const sap = gon($('f_ten_sap').value), batch = gon($('f_batch').value);
   const conMoi = phieuMoi();
-  tonHienTai = null; viTri = [];
+  tonHienTai = null; viTri = []; giuKhac = [];
   $('tonMa').textContent = sap ? sap + (batch ? ' · Batch ' + batch : ' · không batch') : 'Chưa chọn mã';
   if (!sap) { $('tonHienTai').textContent = '—'; return xemTruoc(); }
   $('tonHienTai').textContent = '…';
-  const [ton, vt] = await Promise.all([
+  const [ton, vt, giu] = await Promise.all([
     goi(sb.from('ton_kho').select('batch,ton,dvt,chung_loai,nguon').eq('ten_sap', sap)),
     goi(sb.from('ton_vi_tri').select('vi_tri,ton').eq('ten_sap', sap).eq('batch', batch).order('ton', { ascending: false })),
+    goi(sb.from('giu_cho').select('nguoi_id,email,vi_tri,so_luong').eq('ten_sap', sap).eq('batch', batch)),
   ]);
   if (!conMoi()) return;
-  const error = ton.error || vt.error;
+  const error = ton.error || vt.error || giu.error;
   if (error) { $('tonHienTai').textContent = '—'; xemTruoc(); return bao($('baoPhieu'), 'Không tải được tồn: ' + error.message); }
   viTri = vt.data.map(r => ({ ...r, ton: Number(r.ton) }));
+  giuKhac = giu.data.filter(r => r.nguoi_id !== toiId);
   batchCuaMa = ton.data; // ô Batch gợi ý các batch của mã này trước, kèm tồn
   const dong = ton.data.find(r => r.batch === batch) || ton.data[0];
   const dungBatch = dong?.batch === batch;
@@ -407,15 +410,18 @@ function veViTri(xuat, sl) {
   if ($('viTriTon').hidden) return null;
   const nhap = gon($('f_vi_tri').value), chon = nhap.toLowerCase();
   const co = conHang();
+  // số trên nút = khả dụng (tồn trừ phần người khác đang giữ tại vị trí đó)
   $('dsViTri').innerHTML = co.map(r => `<button type="button" data-vt="${esc(r.vi_tri)}" aria-pressed="${r.vi_tri.toLowerCase() === chon}">
-      <span class="${r.vi_tri ? '' : 'khong-ro'}">${esc(r.vi_tri || 'Chưa ghi vị trí')}</span><b>${so(r.ton)}</b></button>`).join('')
+      <span class="${r.vi_tri ? '' : 'khong-ro'}">${esc(r.vi_tri || 'Chưa ghi vị trí')}</span><b>${so(lamTron(r.ton - giuTai(r.vi_tri)))}</b></button>`).join('')
     || '<span class="mo">Không vị trí nào còn hàng.</span>';
   // ô Vị trí trống = xuất từ nhóm "Chưa ghi vị trí"
-  const tonVT = viTri.find(x => x.vi_tri.toLowerCase() === chon)?.ton ?? 0;
+  const tonThat = viTri.find(x => x.vi_tri.toLowerCase() === chon)?.ton ?? 0;
+  const giuVT = giuTai(nhap), tonVT = lamTron(tonThat - giuVT);
   let vuot = null;
   if (sl > 0 && sl > tonVT) {
-    vuot = !nhap ? (co.length ? 'Chưa chọn vị trí xuất. Chọn một vị trí còn hàng ở danh sách.' : 'Không vị trí nào còn hàng để xuất.')
-      : tonVT > 0 ? `Âm vị trí: ${nhap} chỉ còn ${so(tonVT)}, không xuất được ${so(sl)}.`
+    vuot = sl <= tonThat ? `Người khác đang giữ ${so(giuVT)} tại ${nhap || 'nhóm Chưa ghi vị trí'}; chỉ còn khả dụng ${so(Math.max(tonVT, 0))}.`
+      : !nhap ? (co.length ? 'Chưa chọn vị trí xuất. Chọn một vị trí còn hàng ở danh sách.' : 'Không vị trí nào còn hàng để xuất.')
+      : tonThat > 0 ? `Âm vị trí: ${nhap} chỉ còn ${so(tonThat)}, không xuất được ${so(sl)}.`
       : `Vị trí ${nhap} không còn hàng của mã này.`;
   }
   $('viTriGhiChu').textContent = viTri.some(r => !r.vi_tri && r.ton !== 0)
@@ -450,17 +456,77 @@ function xemTruoc() { // báo trước trên giao diện; chặn thật nằm �
   $('nhanNv').textContent = xuat ? 'Nhân viên xuất kho' : 'Nhân viên nhập kho';
   const sau = tonHienTai == null ? null : lamTron(tonHienTai + bienDong);
   const vuot = xuat && sl > 0 && sau != null && sau < 0;
+  const giu = xuat ? giuTai(null) : 0, khaDung = lamTron(tonHienTai - giu);
+  const vuotGiu = !vuot && xuat && sl > 0 && tonHienTai != null && sl > khaDung;
   $('nhanBienDong').textContent = xuat ? 'Xuất' : 'Nhập';
   $('tonBienDong').textContent = sl ? soDau(bienDong) : '—';
   $('tonBienDong').className = sl ? (xuat ? 'am' : 'duong') : '';
   $('tonSauPhieu').textContent = sl && sau != null ? so(sau) : '—';
   $('tonSauPhieu').className = vuot ? 'am' : '';
+  $('nhanGiu').hidden = $('tonGiu').hidden = !giu;
+  $('tonGiu').textContent = soDau(-giu);
   const vuotViTri = veViTri(xuat, sl);
+  const sai = vuot || vuotGiu || vuotViTri;
+  // giữ chỗ khi phiếu xuất hợp lệ; còn đang tải tồn thì để nguyên chỗ đang giữ
+  const sap = gon($('f_ten_sap').value);
+  if (tonHienTai != null || !sap)
+    dongBoGiu(xuat && sl > 0 && sap && !sai ? JSON.stringify([sap, gon($('f_batch').value), gon($('f_vi_tri').value), sl]) : '');
   $('canhBao').textContent = vuot ? 'Âm kho: số xuất lớn hơn tồn hiện tại, không lưu được.'
-    : vuotViTri || '';
-  $('soTon').classList.toggle('vuot', !!(vuot || vuotViTri));
-  $('luu').disabled = !!(vuot || vuotViTri) || tonHienTai == null;
+    : vuotGiu ? `Người khác đang giữ ${so(giu)}; chỉ còn khả dụng ${so(Math.max(khaDung, 0))}, không lưu được.`
+    : vuotViTri || loiGiu;
+  $('soTon').classList.toggle('vuot', !!(sai || loiGiu));
+  $('luu').disabled = !!(sai || loiGiu) || tonHienTai == null;
+  const ds = xuat ? giuKhac.map(r => `${tenTk(r.email) || 'Không rõ'} ${so(r.so_luong)}${r.vi_tri ? ' (' + r.vi_tri + ')' : ''}`) : [];
+  $('ttGiu').textContent = [
+    giuCho && khoaMuon && giuCho.khoa === khoaMuon ? `Đã giữ chỗ ${so(sl)} đến ${giuCho.het.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.` : '',
+    ds.length ? 'Người khác đang giữ: ' + ds.join(', ') + '.' : '',
+  ].filter(Boolean).join(' ');
 }
+
+// ---------- giữ chỗ: phiếu XUẤT đang soạn giữ số lượng 5 phút (gia hạn mỗi phút) để người khác không xuất chồng ----------
+// Database quyết định (giu_cho_xuat + trigger chống âm kho); ở đây chỉ gửi yêu cầu và hiện kết quả.
+let giuKhac = [];   // chỗ người khác đang giữ của mã đang chọn [{ email, vi_tri, so_luong }]
+let giuCho = null;  // chỗ mình đang giữ { khoa, het }
+let khoaMuon = '';  // chỗ cần giữ theo phiếu đang soạn: JSON [sap, batch, vi_tri, sl]; '' = không cần
+let loiGiu = '';    // câu máy chủ từ chối giữ chỗ
+let henGiu = null, hangGiu = Promise.resolve(); // gõ xong 0,5 giây mới gửi; các lần gửi chạy lần lượt
+const giuTai = vt => giuKhac.filter(r => vt == null || (r.vi_tri || '').toLowerCase() === vt.toLowerCase())
+  .reduce((s, r) => s + Number(r.so_luong), 0); // vt null = mọi vị trí
+function dongBoGiu(khoa) {
+  if (khoa === khoaMuon) return;
+  khoaMuon = khoa; loiGiu = '';
+  clearTimeout(henGiu);
+  henGiu = setTimeout(guiGiu, 500);
+}
+function guiGiu() {
+  clearTimeout(henGiu); henGiu = null;
+  const khoa = khoaMuon;
+  return hangGiu = hangGiu.then(async () => {
+    if (khoa !== khoaMuon) return; // đã đổi tiếp; lần gửi sau lo
+    if (!khoa) { if (giuCho) { giuCho = null; await goi(sb.rpc('bo_giu_cho')); } return; }
+    const [p_ten_sap, p_batch, p_vi_tri, p_so_luong] = JSON.parse(khoa);
+    const { data, error } = await goi(sb.rpc('giu_cho_xuat', { p_ten_sap, p_batch, p_vi_tri, p_so_luong }));
+    if (!error) giuCho = { khoa, het: new Date(data) }; // lỗi thì máy chủ vẫn giữ chỗ cũ (nếu có)
+    if (khoa !== khoaMuon) return;
+    loiGiu = error ? error.message : '';
+    if (error) capNhatTon(); else xemTruoc(); // bị từ chối: tải lại tồn + chỗ người khác giữ để hiện rõ ai giữ
+  });
+}
+async function boGiuCho() { // khi đăng xuất (đóng trang thì chỗ tự hết hạn sau 5 phút)
+  clearTimeout(henGiu); henGiu = null; khoaMuon = '';
+  await hangGiu;
+  if (giuCho) { giuCho = null; await goi(sb.rpc('bo_giu_cho')); }
+}
+setInterval(async () => { // gia hạn chỗ đang giữ và xem lại chỗ người khác giữ; tab bị ẩn thì thôi
+  if (document.hidden || $('app').hidden) return;
+  if (khoaMuon && !henGiu) guiGiu();
+  const sap = gon($('f_ten_sap').value), batch = gon($('f_batch').value);
+  if (tabMo !== 'phieu' || !sap || tonHienTai == null) return;
+  const { data, error } = await goi(sb.from('giu_cho').select('nguoi_id,email,vi_tri,so_luong').eq('ten_sap', sap).eq('batch', batch));
+  if (error || sap !== gon($('f_ten_sap').value) || batch !== gon($('f_batch').value)) return;
+  giuKhac = data.filter(r => r.nguoi_id !== toiId);
+  xemTruoc();
+}, 60000);
 ['f_ten_sap', 'f_batch'].forEach(id => $(id).addEventListener('change', capNhatTon));
 ['f_so_luong', 'f_vi_tri'].forEach(id => $(id).addEventListener('input', xemTruoc));
 document.querySelectorAll('input[name=loai_hinh]').forEach(r => r.addEventListener('change', () => { tuDienViTri(); xemTruoc(); }));
@@ -477,8 +543,12 @@ $('phieu').onsubmit = async e => {
   if (!(dong.so_luong > 0)) return bao($('baoPhieu'), 'Số lượng phải lớn hơn 0.');
   const moi = GOI_Y.filter(l => !$('moi_' + l).hidden && dong[l]).map(l => `${LOAI_DM[l]} "${dong[l]}"`);
   $('luu').disabled = true;
+  if (henGiu) guiGiu(); // số vừa gõ chưa kịp giữ chỗ: giữ ngay rồi mới lưu
+  await hangGiu;
+  if (loiGiu) return xemTruoc();
   const { error } = await goi(sb.from('giao_dich').insert(dong));
-  if (error) { bao($('baoPhieu'), error.message); $('luu').disabled = false; return; }
+  if (error) { bao($('baoPhieu'), error.message); $('luu').disabled = false; return capNhatTon(); }
+  clearTimeout(henGiu); henGiu = null; giuCho = null; khoaMuon = ''; // lưu xong database đã trả chỗ đang giữ
   bao($('baoPhieu'), `Đã lưu phiếu ${dong.loai_hinh.toLowerCase()} ${so(dong.so_luong)} ${dong.dvt || ''} · ${dong.ten_sap}${dong.batch ? ' · ' + dong.batch : ''}.`
     + (moi.length ? ` Đã thêm vào danh mục: ${moi.join(', ')}.` : ''), true);
   GOI_Y.forEach(l => themGoiY(l, dong[l]));

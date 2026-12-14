@@ -7,7 +7,7 @@ Web ghi phiếu nhập/xuất và xem tồn kho, dữ liệu trên Supabase (pro
 | Đường dẫn | Vai trò |
 |---|---|
 | `web/index.html` · `style.css` · `app.js` | Trang web. Sidebar có các chức năng Tồn kho, Nhập / Xuất, Lịch sử, Danh mục. Bấm một dòng tồn để xem thẻ kho. Tab đang mở ghi trên địa chỉ web (`#lichsu`, `#phieu`…) nên tải lại trang vẫn ở đúng chỗ. Mở `index.html` bằng trình duyệt là chạy. Tên 5 kho khai báo ở `NHOM_KHO` trong `app.js`. |
-| `supabase/01…15_*.sql` | Lịch sử thay đổi database, **đã chạy hết** trên Supabase theo thứ tự. Chỉ để tham khảo, không chạy lại. File 14 xóa sạch dữ liệu kho và đổ ~1,3 triệu phiếu giả (~400MB); dữ liệu thật trước đó được chép vào schema `sao_luu`. |
+| `supabase/01…16_*.sql` | Lịch sử thay đổi database, **đã chạy hết** trên Supabase theo thứ tự. Chỉ để tham khảo, không chạy lại. File 14 xóa sạch dữ liệu kho và đổ ~1,3 triệu phiếu giả (~400MB); dữ liệu thật trước đó được chép vào schema `sao_luu`. File 16 thêm giữ chỗ (bảng `giu_cho`): phiếu xuất đang soạn giữ số lượng 5 phút để nhiều người cùng xuất một mã không lấn nhau. |
 | `supabase/functions/tao-nguoi-dung` | Edge Function tạo tài khoản và đặt lại mật khẩu (cần secret key nên không chạy trên trình duyệt). Chỉ admin gọi được. |
 | `hop_nhat.py` | Gộp các sheet của `nui-tuyet.xlsx` thành `nui-tuyet-hop-nhat.xlsx` (DuLieu + DanhMuc). Dùng một lần lúc chuyển dữ liệu. |
 | `day_len_supabase.py` | Đẩy file gộp lên Supabase. Đã chạy; tự dừng nếu bảng đã có dữ liệu. |

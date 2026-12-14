@@ -148,8 +148,10 @@
           <dl>
             <dt>Hiện tại</dt><dd class="lon" id="tonHienTai">—</dd>
             <dt id="nhanBienDong">Phiếu này</dt><dd id="tonBienDong">—</dd>
+            <dt id="nhanGiu" hidden>Người khác giữ</dt><dd id="tonGiu" hidden>—</dd>
             <dt>Sau phiếu</dt><dd id="tonSauPhieu">—</dd>
           </dl>
+          <p class="giu-cho" id="ttGiu"></p>
           <div class="vi-tri-ton" id="viTriTon" hidden>
             <h3>Vị trí còn tồn <span class="mo">(bấm để chọn)</span></h3>
             <div id="dsViTri"></div>
@@ -293,6 +295,11 @@
         Kiểm tra lại số lượng, đúng mã/batch chưa, hoặc nhập hàng trước rồi mới xuất.</p>
       <figure><img src="huong-dan/phieu-am-kho.png" alt="Phiếu xuất 900 trong khi tồn 682: cảnh báo âm kho, nút Lưu phiếu bị khóa" width="1280" height="720" loading="lazy">
         <figcaption>Xuất 900 khi chỉ còn 682: web không cho lưu.</figcaption></figure>
+      <p class="meo"><b>Nhiều người cùng xuất một mã?</b> Khi bạn đang soạn phiếu xuất hợp lệ, web <b>giữ chỗ</b> số lượng đó cho bạn
+        (dòng "Đã giữ chỗ … đến …"). Người khác chỉ xuất được phần còn lại, nên không ai bị báo âm kho lúc bấm Lưu vì người kia lưu trước.
+        Chỗ giữ tự trả khi bạn lưu phiếu, xóa số lượng, chuyển sang Nhập, đăng xuất, hoặc sau 5 phút đóng trang.</p>
+      <figure><img src="huong-dan/phieu-giu-cho.png" alt="Phiếu xuất 200 trong khi kho1 đang giữ 500 tại BL-C5: khả dụng chỉ còn 182, nút Lưu phiếu bị khóa" width="1280" height="720" loading="lazy">
+        <figcaption>kho1 đang giữ 500: số trên ô vị trí là phần còn khả dụng, xuất 200 thì không lưu được.</figcaption></figure>
       <p>Tên SAP, batch, vị trí… chưa có trong danh mục sẽ hiện chữ xanh <i>"Mới · sẽ tự thêm vào danh mục khi lưu"</i>.
         Kiểm tra kỹ chính tả trước khi lưu để danh mục không bị trùng.</p>
 
@@ -335,6 +342,8 @@
         <dd>Phiếu đã lưu không sửa hay xóa được. Báo người giữ nhật ký (baolt1) khôi phục để hủy phiếu, hoặc ghi một phiếu ngược lại (nhầm xuất thì ghi nhập bù).</dd>
         <dt>Bấm Lưu mà báo "ÂM KHO" hoặc "ÂM VỊ TRÍ"?</dt>
         <dd>Số xuất lớn hơn tồn của mã đó, hoặc của vị trí đã chọn. Chọn vị trí khác còn hàng, hoặc kiểm tra lại Tên SAP và Batch.</dd>
+        <dt>Báo "ĐANG GIỮ CHỖ"?</dt>
+        <dd>Người khác đang soạn phiếu xuất cùng mã và đã giữ một phần. Xuất phần còn khả dụng, chọn vị trí khác, hoặc chờ họ lưu xong (chỗ giữ bỏ dở tự hết sau 5 phút).</dd>
         <dt>Quên mật khẩu?</dt>
         <dd>Nhờ admin đặt lại mật khẩu trong mục Người dùng.</dd>
         <dt>Dùng trên điện thoại?</dt>
