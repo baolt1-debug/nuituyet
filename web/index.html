@@ -59,6 +59,9 @@
       <button role="tab" id="tab-luong" aria-controls="trang-luong" aria-selected="false" title="Luồng công việc">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6"/></svg>
         <span class="nhan">Luồng công việc</span></button>
+      <button role="tab" id="tab-huongdan" aria-controls="trang-huongdan" aria-selected="false" title="Hướng dẫn">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+        <span class="nhan">Hướng dẫn</span></button>
     </nav>
     <div class="sb-chan">
       <span id="email-dn"></span>
@@ -242,6 +245,104 @@
       <iframe id="soDo" class="so-do" title="Sơ đồ luồng công việc Kho Núi Tuyết"></iframe>
       <div class="chan"><span>Sơ đồ từ đăng nhập, lập phiếu đến database. Bấm vào từng ô để xem dòng code tương ứng.</span>
         <a class="nut nho" href="luong-cong-viec.html" target="_blank" rel="noopener">Mở toàn màn hình</a></div>
+    </section>
+
+    <!-- HƯỚNG DẪN SỬ DỤNG -->
+    <section id="trang-huongdan" class="khung hd" role="tabpanel" aria-labelledby="tab-huongdan" hidden>
+      <p class="hd-mo">Web ghi sổ kho Núi Tuyết: xem tồn, ghi phiếu nhập/xuất, tra lịch sử. Số tồn tính theo <b>Tên SAP + Batch</b>.
+        Không xuất được quá số đang tồn: web báo trước, và database chặn hẳn nếu cố lưu.</p>
+      <nav class="hd-muc" aria-label="Mục lục hướng dẫn"><ol>
+        <li><a href="#hd-dangnhap">Đăng nhập</a></li><li><a href="#hd-ton">Xem tồn kho và thẻ kho</a></li>
+        <li><a href="#hd-phieu">Ghi phiếu nhập / xuất</a></li><li><a href="#hd-lichsu">Tra lịch sử</a></li>
+        <li><a href="#hd-danhmuc">Danh mục gợi ý</a></li><li><a href="#hd-nguoidung">Người dùng (admin)</a></li>
+        <li><a href="#hd-nhatky">Nhật ký và khôi phục</a></li><li><a href="#hd-hoidap">Hỏi đáp nhanh</a></li>
+      </ol></nav>
+
+      <h2 id="hd-dangnhap">1. Đăng nhập</h2>
+      <ol>
+        <li>Gõ <b>tên đăng nhập</b> admin cấp cho bạn (ví dụ <code>kho1</code>) hoặc email.</li>
+        <li>Gõ mật khẩu. Bấm hình con mắt để xem lại mật khẩu vừa gõ.</li>
+        <li>Bấm <b>Đăng nhập</b>. Máy kho dùng chung thì nhớ bấm <b>Đăng xuất</b> ở góc dưới sidebar khi xong việc.</li>
+      </ol>
+      <figure><img src="huong-dan/dang-nhap.png" alt="Màn hình đăng nhập: ô tên đăng nhập, ô mật khẩu có nút hiện mật khẩu, nút Đăng nhập" width="900" height="540" loading="lazy" class="hep">
+        <figcaption>Màn hình đăng nhập.</figcaption></figure>
+
+      <h2 id="hd-ton">2. Xem tồn kho và thẻ kho</h2>
+      <p>Mục <b>Tồn kho</b> có mỗi dòng là một mã (Tên SAP + Batch), với tổng nhập, tổng xuất, tồn và các vị trí còn hàng.</p>
+      <ul>
+        <li><b>Tìm kiếm</b>: gõ một phần tên, batch, đvt, chủng loại, kho hay vị trí. Gõ không dấu cũng được (<code>bulong</code> ra "BULONG…").</li>
+        <li>Bấm vào một dòng để mở <b>thẻ kho</b>: mọi phiếu của mã đó theo ngày, cột <b>Tồn sau</b> là tồn cộng dồn sau từng phiếu.</li>
+        <li>Đóng thẻ kho bằng nút <b>Đóng</b>, phím Esc hoặc bấm ra ngoài khung.</li>
+      </ul>
+      <figure><img src="huong-dan/ton-kho.png" alt="Bảng tồn kho với ô tìm kiếm và các cột Tên SAP, Batch, Đvt, Chủng loại, Kho, Vị trí, Nhập, Xuất, Tồn" width="1280" height="720" loading="lazy">
+        <figcaption>Bảng tồn kho. Bấm một dòng để xem thẻ kho.</figcaption></figure>
+      <figure><img src="huong-dan/the-kho.png" alt="Thẻ kho của mã BULONG M20x80: tổng nhập, tổng xuất, tồn và danh sách phiếu theo ngày" width="1280" height="720" loading="lazy">
+        <figcaption>Thẻ kho: tồn đầu, rồi từng lần nhập/xuất, tồn cộng dồn ở cột Tồn sau.</figcaption></figure>
+
+      <h2 id="hd-phieu">3. Ghi phiếu nhập / xuất</h2>
+      <ol>
+        <li>Mở <b>Nhập / Xuất</b>, chọn <b>Xuất</b> hoặc <b>Nhập</b>, kiểm tra Ngày và Kho.</li>
+        <li>Gõ <b>Tên SAP</b> rồi chọn trong danh sách gợi ý. Đvt, Chủng loại, Kho tự điền theo mã. Mã có batch thì chọn <b>Batch</b>.</li>
+        <li>Gõ <b>Số lượng</b>. Khung bên phải cho thấy tồn <b>Hiện tại</b>, phiếu này, và tồn <b>Sau phiếu</b>.</li>
+        <li>Phiếu xuất: bấm một ô trong <b>Vị trí còn tồn</b> để chọn vị trí lấy hàng.</li>
+        <li>Điền người nhận, bộ phận, nhân viên kho (nếu có), rồi bấm <b>Lưu phiếu</b>.</li>
+      </ol>
+      <figure><img src="huong-dan/phieu.png" alt="Phiếu xuất 20 cái BULONG M20x80, tồn hiện tại 682, sau phiếu 662, danh sách vị trí còn tồn" width="1280" height="720" loading="lazy">
+        <figcaption>Phiếu xuất hợp lệ: khung bên phải tính sẵn tồn sau phiếu.</figcaption></figure>
+      <p class="meo"><b>Xuất quá tồn?</b> Số "Sau phiếu" chuyển đỏ, hiện dải cảnh báo vàng đen và nút Lưu bị khóa.
+        Kiểm tra lại số lượng, đúng mã/batch chưa, hoặc nhập hàng trước rồi mới xuất.</p>
+      <figure><img src="huong-dan/phieu-am-kho.png" alt="Phiếu xuất 900 trong khi tồn 682: cảnh báo âm kho, nút Lưu phiếu bị khóa" width="1280" height="720" loading="lazy">
+        <figcaption>Xuất 900 khi chỉ còn 682: web không cho lưu.</figcaption></figure>
+      <p>Tên SAP, batch, vị trí… chưa có trong danh mục sẽ hiện chữ xanh <i>"Mới · sẽ tự thêm vào danh mục khi lưu"</i>.
+        Kiểm tra kỹ chính tả trước khi lưu để danh mục không bị trùng.</p>
+
+      <h2 id="hd-lichsu">4. Tra lịch sử</h2>
+      <p>Mục <b>Lịch sử</b> liệt kê mọi phiếu, mới nhất ở trên. Lọc theo Tên SAP, loại hình (Nhập/Xuất/Tồn đầu), khoảng ngày rồi bấm <b>Lọc</b>.
+        Khi có rất nhiều phiếu, tổng số hiện là "khoảng …" để trang tải nhanh.</p>
+      <figure><img src="huong-dan/lich-su.png" alt="Bảng lịch sử với bộ lọc Tên SAP, Loại hình, Từ ngày, Đến ngày" width="1280" height="720" loading="lazy">
+        <figcaption>Lịch sử phiếu và bộ lọc.</figcaption></figure>
+
+      <h2 id="hd-danhmuc">5. Danh mục gợi ý</h2>
+      <p>Danh mục là danh sách gợi ý khi gõ phiếu (Tên SAP, Batch, Vị trí, Đvt…). Chọn loại ở hàng nút trên cùng, rồi:</p>
+      <ul>
+        <li><b>Thêm</b>: gõ giá trị, bấm Thêm. Không phân biệt hoa/thường, nên "Mét" và "MÉT" là một.</li>
+        <li><b>Sửa / Xóa</b>: bấm nút trên dòng đó. Chỉ đổi gợi ý, <b>không</b> đổi các phiếu đã ghi.</li>
+      </ul>
+      <figure><img src="huong-dan/danh-muc.png" alt="Trang danh mục: các loại danh mục, ô thêm giá trị, ô tìm, bảng có nút Sửa và Xóa" width="1280" height="720" loading="lazy">
+        <figcaption>Danh mục Tên SAP.</figcaption></figure>
+
+      <h2 id="hd-nguoidung">6. Người dùng (chỉ admin)</h2>
+      <ul>
+        <li><b>Tạo tài khoản</b>: gõ tên đăng nhập (3–30 ký tự: chữ thường không dấu, số, dấu . _ -) hoặc email, mật khẩu ít nhất 8 ký tự, chọn vai trò, bấm <b>Tạo người dùng</b>. Gửi tên đăng nhập và mật khẩu cho người đó.</li>
+        <li><b>Quên mật khẩu</b>: bấm <b>Đặt lại mật khẩu</b> trên dòng của người đó, gõ mật khẩu mới rồi gửi lại cho họ. Admin đặt lại được cho nhân viên và cho chính mình.</li>
+      </ul>
+      <figure><img src="huong-dan/nguoi-dung.png" alt="Trang người dùng: form tạo tài khoản và bảng tài khoản có nút Đặt lại mật khẩu" width="1280" height="720" loading="lazy">
+        <figcaption>Quản lý tài khoản.</figcaption></figure>
+
+      <h2 id="hd-nhatky">7. Nhật ký và khôi phục</h2>
+      <p>Mỗi lần lưu phiếu, thêm/sửa/xóa danh mục hay đặt lại mật khẩu đều được ghi vào <b>Nhật ký</b>: ai làm, lúc nào, nội dung gì.
+        Chỉ tài khoản <b>baolt1@daidung.vn</b> thấy mục này.</p>
+      <ul>
+        <li><b>Khôi phục</b> đảo ngược một thao tác: hủy phiếu ghi nhầm, trả lại giá trị danh mục cũ…</li>
+        <li>Muốn lùi nhiều bước thì khôi phục lần lượt từ dòng mới nhất. Hủy phiếu nhập mà làm âm kho thì không được: hủy các phiếu xuất sau nó trước.</li>
+      </ul>
+      <figure><img src="huong-dan/nhat-ky.png" alt="Trang nhật ký: bộ lọc người thao tác, loại, ngày và bảng thao tác có nút Khôi phục" width="1280" height="720" loading="lazy">
+        <figcaption>Nhật ký thao tác.</figcaption></figure>
+
+      <h2 id="hd-hoidap">8. Hỏi đáp nhanh</h2>
+      <dl class="hd-hoi">
+        <dt>Ghi nhầm phiếu thì sửa thế nào?</dt>
+        <dd>Phiếu đã lưu không sửa hay xóa được. Báo người giữ nhật ký (baolt1) khôi phục để hủy phiếu, hoặc ghi một phiếu ngược lại (nhầm xuất thì ghi nhập bù).</dd>
+        <dt>Bấm Lưu mà báo "ÂM KHO" hoặc "ÂM VỊ TRÍ"?</dt>
+        <dd>Số xuất lớn hơn tồn của mã đó, hoặc của vị trí đã chọn. Chọn vị trí khác còn hàng, hoặc kiểm tra lại Tên SAP và Batch.</dd>
+        <dt>Quên mật khẩu?</dt>
+        <dd>Nhờ admin đặt lại mật khẩu trong mục Người dùng.</dd>
+        <dt>Dùng trên điện thoại?</dt>
+        <dd>Bấm nút menu ở góc trên bên trái để mở sidebar. Trên máy tính, nút « cạnh tên kho thu gọn sidebar.</dd>
+        <dt>Muốn hiểu web chạy thế nào?</dt>
+        <dd>Xem mục <b>Luồng công việc</b>: sơ đồ đi từ đăng nhập, lập phiếu đến database.</dd>
+      </dl>
+      <p class="hd-chu">Ảnh minh họa dùng dữ liệu mẫu, số liệu không phải tồn thật.</p>
     </section>
   </main>
   </div>
