@@ -77,7 +77,8 @@ async function khoiDong() {
   taiGoiY();
   // chỉ ẩn nút; database mới là nơi chặn: Người dùng theo vai trò admin, Nhật ký theo id trong private.xem_nhat_ky()
   const { data: hs } = await goi(sb.from('nguoi_dung').select('vai_tro').eq('id', session.user.id).maybeSingle());
-  $('tab-nguoidung').hidden = hs?.vai_tro !== 'admin';
+  laAdmin = hs?.vai_tro === 'admin';
+  $('tab-nguoidung').hidden = !laAdmin;
   toiId = session.user.id;
   xemNk = session.user.email === 'baolt1@daidung.vn';
   $('tab-nhatky').hidden = !xemNk;
@@ -481,6 +482,7 @@ function xemTruoc() { // báo trước trên giao diện; chặn thật nằm �
     giuCho && khoaMuon && giuCho.khoa === khoaMuon ? `Đã giữ chỗ ${so(sl)} đến ${giuCho.het.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.` : '',
     ds.length ? 'Người khác đang giữ: ' + ds.join(', ') + '.' : '',
   ].filter(Boolean).join(' ');
+  $('traGiu').hidden = !laAdmin || !ds.length;
 }
 
 // ---------- giữ chỗ: phiếu XUẤT đang soạn giữ số lượng 5 phút (gia hạn mỗi phút) để người khác không xuất chồng ----------
@@ -517,8 +519,17 @@ async function boGiuCho() { // khi đăng xuất (đóng trang thì chỗ tự h
   await hangGiu;
   if (giuCho) { giuCho = null; await goi(sb.rpc('bo_giu_cho')); }
 }
+$('traGiu').onclick = async () => { // admin trả chỗ người khác giữ quá lâu (database kiểm tra quyền admin)
+  if (!confirm('Trả hết các chỗ người khác đang giữ của mã này? Ai vẫn đang soạn phiếu sẽ tự giữ lại nếu còn đủ hàng.')) return;
+  const { data, error } = await goi(sb.rpc('tra_giu_cho', { p_ten_sap: gon($('f_ten_sap').value), p_batch: gon($('f_batch').value) }));
+  if (error) return bao($('baoPhieu'), error.message);
+  bao($('baoPhieu'), `Đã trả ${data} chỗ đang giữ.`, true);
+  capNhatTon();
+};
+let lanThaoTac = Date.now(); // phiếu bỏ đó 30 phút thì thôi gia hạn: chỗ giữ tự hết sau 5 phút, gõ lại thì giữ lại
+['input', 'click'].forEach(ev => $('phieu').addEventListener(ev, () => { lanThaoTac = Date.now(); }));
 setInterval(async () => { // gia hạn chỗ đang giữ và xem lại chỗ người khác giữ; tab bị ẩn thì thôi
-  if (document.hidden || $('app').hidden) return;
+  if (document.hidden || $('app').hidden || Date.now() - lanThaoTac > 30 * 60000) return;
   if (khoaMuon && !henGiu) guiGiu();
   const sap = gon($('f_ten_sap').value), batch = gon($('f_batch').value);
   if (tabMo !== 'phieu' || !sap || tonHienTai == null) return;
@@ -636,7 +647,7 @@ $('dmBody').onclick = async e => {
 
 // ---------- người dùng (chỉ admin) ----------
 const VAI_TRO = { admin: 'Admin', nhan_vien: 'Nhân viên' };
-let toiId = null, xemNk = false; // id tài khoản đang đăng nhập; có phải người giữ nhật ký không
+let toiId = null, xemNk = false, laAdmin = false; // id tài khoản đang đăng nhập; có phải người giữ nhật ký không
 // chỉ để ẩn nút; database quyết định thật (public.duoc_dat_lai_mat_khau)
 const duocDatLai = r => xemNk || r.vai_tro === 'nhan_vien' || r.id === toiId;
 async function taiNd() {

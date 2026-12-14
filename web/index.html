@@ -152,6 +152,7 @@
             <dt>Sau phiếu</dt><dd id="tonSauPhieu">—</dd>
           </dl>
           <p class="giu-cho" id="ttGiu"></p>
+          <button type="button" class="nut giu-tra" id="traGiu" hidden>Trả các chỗ người khác đang giữ</button>
           <div class="vi-tri-ton" id="viTriTon" hidden>
             <h3>Vị trí còn tồn <span class="mo">(bấm để chọn)</span></h3>
             <div id="dsViTri"></div>
@@ -297,7 +298,8 @@
         <figcaption>Xuất 900 khi chỉ còn 682: web không cho lưu.</figcaption></figure>
       <p class="meo"><b>Nhiều người cùng xuất một mã?</b> Khi bạn đang soạn phiếu xuất hợp lệ, web <b>giữ chỗ</b> số lượng đó cho bạn
         (dòng "Đã giữ chỗ … đến …"). Người khác chỉ xuất được phần còn lại, nên không ai bị báo âm kho lúc bấm Lưu vì người kia lưu trước.
-        Chỗ giữ tự trả khi bạn lưu phiếu, xóa số lượng, chuyển sang Nhập, đăng xuất, hoặc sau 5 phút đóng trang.</p>
+        Chỗ giữ tự trả khi bạn lưu phiếu, xóa số lượng, chuyển sang Nhập, đăng xuất, đóng trang hoặc để phiếu 30 phút không đụng tới (sau đó 5 phút).
+        Ai giữ quá lâu thì admin bấm <b>Trả các chỗ người khác đang giữ</b>.</p>
       <figure><img src="huong-dan/phieu-giu-cho.png" alt="Phiếu xuất 200 trong khi kho1 đang giữ 500 tại BL-C5: khả dụng chỉ còn 182, nút Lưu phiếu bị khóa" width="1280" height="720" loading="lazy">
         <figcaption>kho1 đang giữ 500: số trên ô vị trí là phần còn khả dụng, xuất 200 thì không lưu được.</figcaption></figure>
       <p>Tên SAP, batch, vị trí… chưa có trong danh mục sẽ hiện chữ xanh <i>"Mới · sẽ tự thêm vào danh mục khi lưu"</i>.

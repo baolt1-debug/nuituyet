@@ -195,6 +195,7 @@ td.ton { font-weight: 600; }
 .so-ton dd.lon { font-size: 28px; font-weight: 700; line-height: 1.1; }
 .so-ton .giu-cho { margin: 10px 0 0; font-size: 13px; color: var(--mo); }
 .so-ton .giu-cho:empty { display: none; }
+.so-ton .nut.giu-tra { margin-top: 8px; padding: 6px 10px; font-size: 13px; }
 .so-ton .canh-bao { display: none; margin-top: 14px; padding: 10px 12px; border-radius: var(--r); font-weight: 600; font-size: 13.5px;
   color: var(--muc); background: repeating-linear-gradient(-45deg, var(--vang) 0 12px, #1B2329 12px 24px); }
 .so-ton .canh-bao span { display: block; background: var(--vang); padding: 6px 8px; border-radius: 4px; }
