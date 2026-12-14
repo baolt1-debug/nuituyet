@@ -245,14 +245,15 @@
     <!-- LUỒNG CÔNG VIỆC (sơ đồ archify, tải khi mở tab) -->
     <section id="trang-luong" class="khung" role="tabpanel" aria-labelledby="tab-luong" hidden>
       <iframe id="soDo" class="so-do" title="Sơ đồ luồng công việc Kho Núi Tuyết"></iframe>
-      <div class="chan"><span>Sơ đồ từ đăng nhập, lập phiếu đến database. Bấm vào từng ô để xem dòng code tương ứng.</span>
+      <div class="chan"><span>Sơ đồ từ đăng nhập, khóa mã khi lập phiếu đến database. Bấm vào từng ô để xem dòng code tương ứng.</span>
         <a class="nut nho" href="luong-cong-viec.html" target="_blank" rel="noopener">Mở toàn màn hình</a></div>
     </section>
 
     <!-- HƯỚNG DẪN SỬ DỤNG -->
     <section id="trang-huongdan" class="khung hd" role="tabpanel" aria-labelledby="tab-huongdan" hidden>
       <p class="hd-mo">Web ghi sổ kho Núi Tuyết: xem tồn, ghi phiếu nhập/xuất, tra lịch sử. Số tồn tính theo <b>Tên SAP + Batch</b>.
-        Không xuất được quá số đang tồn: web báo trước, và database chặn hẳn nếu cố lưu.</p>
+        Không xuất được quá số đang tồn: web báo trước, và database chặn hẳn nếu cố lưu.
+        Đang lập phiếu mã nào thì mã đó tạm khóa, người khác chờ bạn lưu xong.</p>
       <nav class="hd-muc" aria-label="Mục lục hướng dẫn"><ol>
         <li><a href="#hd-dangnhap">Đăng nhập</a></li><li><a href="#hd-ton">Xem tồn kho và thẻ kho</a></li>
         <li><a href="#hd-phieu">Ghi phiếu nhập / xuất</a></li><li><a href="#hd-lichsu">Tra lịch sử</a></li>
@@ -286,8 +287,9 @@
 
       <h2 id="hd-phieu">3. Ghi phiếu nhập / xuất</h2>
       <ol>
-        <li>Mở <b>Nhập / Xuất</b>, chọn <b>Xuất</b> hoặc <b>Nhập</b>, kiểm tra Ngày và Kho.</li>
-        <li>Gõ <b>Tên SAP</b> rồi chọn trong danh sách gợi ý. Đvt, Chủng loại, Kho tự điền theo mã. Mã có batch thì chọn <b>Batch</b>.</li>
+        <li>Mở <b>Nhập / Xuất</b>, chọn <b>Xuất</b> hoặc <b>Nhập</b>, kiểm tra Ngày và Kho.
+          Nhanh hơn: bấm nút <b>Nhập</b> / <b>Xuất</b> trên dòng mã đó ở bảng Tồn kho, phiếu mở sẵn mã và batch.</li>
+        <li>Gõ <b>Tên SAP</b> rồi chọn trong danh sách gợi ý. Đvt, Chủng loại, Kho tự điền theo mã. Mã có batch thì chọn <b>Batch</b>. Từ lúc này mã đó khóa cho riêng bạn.</li>
         <li>Gõ <b>Số lượng</b>. Khung bên phải cho thấy tồn <b>Hiện tại</b>, phiếu này, và tồn <b>Sau phiếu</b>.</li>
         <li>Phiếu xuất: bấm một ô trong <b>Vị trí còn tồn</b> để chọn vị trí lấy hàng.</li>
         <li>Điền người nhận, bộ phận, nhân viên kho (nếu có), rồi bấm <b>Lưu phiếu</b>.</li>
@@ -299,7 +301,7 @@
       <figure><img src="huong-dan/phieu-am-kho.png" alt="Phiếu xuất 900 trong khi tồn 682: cảnh báo âm kho, nút Lưu phiếu bị khóa" width="1280" height="720" loading="lazy">
         <figcaption>Xuất 900 khi chỉ còn 682: web không cho lưu.</figcaption></figure>
       <p class="meo"><b>Nhiều người cùng làm một mã?</b> Chọn Tên SAP (và Batch) là bạn <b>khóa</b> mã đó
-        (dòng "Bạn đang khóa mã này đến …"). Trong lúc đó người khác thấy dòng mã đó ở bảng Tồn có nhãn <b>Đang khóa: tên bạn</b>
+        (dòng "Bạn đang khóa mã này đến …"). Trong lúc đó người khác thấy dòng mã đó ở bảng Tồn có nhãn vàng <b>Khóa: tên bạn</b>
         và không lưu được phiếu nhập/xuất mã đó. Các mã khác vẫn làm song song bình thường.
         Khóa tự mở khi bạn lưu phiếu, đổi hoặc xóa mã, đăng xuất, đóng trang hoặc để phiếu 30 phút không đụng tới (sau đó 5 phút).
         Không ai mở khóa được phiếu người khác đang làm, trừ tài khoản <b>baolt1@daidung.vn</b> (nút <b>Mở khóa mã này</b>).</p>
@@ -354,7 +356,7 @@
         <dt>Dùng trên điện thoại?</dt>
         <dd>Bấm nút menu ở góc trên bên trái để mở sidebar. Trên máy tính, nút « cạnh tên kho thu gọn sidebar.</dd>
         <dt>Muốn hiểu web chạy thế nào?</dt>
-        <dd>Xem mục <b>Luồng công việc</b>: sơ đồ đi từ đăng nhập, lập phiếu đến database.</dd>
+        <dd>Xem mục <b>Luồng công việc</b>: sơ đồ đi từ đăng nhập, khóa mã khi lập phiếu đến database.</dd>
       </dl>
       <p class="hd-chu">Ảnh minh họa dùng dữ liệu mẫu, số liệu không phải tồn thật.</p>
     </section>
