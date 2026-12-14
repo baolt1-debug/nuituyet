@@ -1,6 +1,6 @@
+-- !!! ĐÃ BỊ FILE 19 THAY (chỉ baolt1 được mở khóa). ĐỪNG CHẠY LẠI: chạy lại sẽ trả quyền mở khóa cho mọi admin.
 -- Admin trả các chỗ đang giữ của 1 mã (người giữ bỏ máy, hoặc giữ chỗ quá lâu chặn người khác xuất).
 -- Người giữ vẫn đang soạn thì web của họ giữ lại ở lần gia hạn sau (mỗi phút) nếu còn đủ hàng.
--- Chạy được nhiều lần.
 create or replace function public.tra_giu_cho(p_ten_sap text, p_batch text)
 returns integer   -- số chỗ đã trả
 language plpgsql security definer set search_path = '' as $$

@@ -161,6 +161,7 @@ td.ton { font-weight: 600; }
 .tag.dau { background: #E8ECEF; color: var(--thep-2); }
 .tag.khoa { background: var(--vang); color: var(--muc); margin-left: 6px; white-space: nowrap; }
 tbody tr.khoa td { background: #FFF8DC; }
+#trang-ton td.thao-tac .tag.khoa { margin: 0; }
 
 /* ---------- thông báo ---------- */
 .bao { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--r); font-size: 13.5px; border-left: 4px solid; }

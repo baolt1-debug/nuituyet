@@ -88,11 +88,11 @@
       </form>
       <div class="bang"><table>
         <thead><tr><th>Tên SAP</th><th>Batch</th><th>Đvt</th><th>Chủng loại</th><th>Kho</th><th>Vị trí</th>
-          <th class="so">Nhập</th><th class="so">Xuất</th><th class="so">Tồn</th><th>Phát sinh cuối</th></tr></thead>
+          <th class="so">Nhập</th><th class="so">Xuất</th><th class="so">Tồn</th><th class="thao-tac">Thao tác</th><th>Phát sinh cuối</th></tr></thead>
         <tbody id="tonBody"></tbody>
       </table></div>
       <div class="chan">
-        <span>Bấm vào một dòng để mở thẻ kho của mã đó.</span>
+        <span>Nút Nhập / Xuất mở phiếu điền sẵn mã đó. Bấm vào dòng để xem thẻ kho.</span>
         <span class="phan-trang"><button class="nut nho" id="tonTruoc">Trang trước</button><button class="nut nho" id="tonSau">Trang sau</button></span>
       </div>
     </section>
@@ -151,7 +151,7 @@
             <dt>Sau phiếu</dt><dd id="tonSauPhieu">—</dd>
           </dl>
           <p class="giu-cho" id="ttGiu"></p>
-          <button type="button" class="nut giu-tra" id="traGiu" hidden>Mở khóa mã này (admin)</button>
+          <button type="button" class="nut giu-tra" id="traGiu" hidden>Mở khóa mã này</button>
           <div class="vi-tri-ton" id="viTriTon" hidden>
             <h3>Vị trí còn tồn <span class="mo">(bấm để chọn)</span></h3>
             <div id="dsViTri"></div>
@@ -273,11 +273,13 @@
       <p>Mục <b>Tồn kho</b> có mỗi dòng là một mã (Tên SAP + Batch), với tổng nhập, tổng xuất, tồn và các vị trí còn hàng.</p>
       <ul>
         <li><b>Tìm kiếm</b>: gõ một phần tên, batch, đvt, chủng loại, kho hay vị trí. Gõ không dấu cũng được (<code>bulong</code> ra "BULONG…").</li>
+        <li>Cột <b>Thao tác</b>: nút <b>Nhập</b> / <b>Xuất</b> mở phiếu điền sẵn mã đó (hết hàng thì nút Xuất mờ).
+          Mã người khác đang lập phiếu hiện nhãn vàng <b>Khóa: tên người đó</b>, chờ họ lưu xong mới làm được.</li>
         <li>Bấm vào một dòng để mở <b>thẻ kho</b>: mọi phiếu của mã đó theo ngày, cột <b>Tồn sau</b> là tồn cộng dồn sau từng phiếu.</li>
         <li>Đóng thẻ kho bằng nút <b>Đóng</b>, phím Esc hoặc bấm ra ngoài khung.</li>
       </ul>
-      <figure><img src="huong-dan/ton-kho.png" alt="Bảng tồn kho với ô tìm kiếm và các cột Tên SAP, Batch, Đvt, Chủng loại, Kho, Vị trí, Nhập, Xuất, Tồn" width="1280" height="720" loading="lazy">
-        <figcaption>Bảng tồn kho. Bấm một dòng để xem thẻ kho.</figcaption></figure>
+      <figure><img src="huong-dan/ton-kho.png" alt="Bảng tồn kho với ô tìm kiếm, các cột Tên SAP, Batch, Đvt, Chủng loại, Kho, Vị trí và cột Thao tác có nút Nhập, Xuất; một dòng đang bị kho1 khóa" width="1280" height="720" loading="lazy">
+        <figcaption>Bảng tồn kho: nút Nhập / Xuất ở cột Thao tác, dòng vàng là mã người khác đang lập phiếu.</figcaption></figure>
       <figure><img src="huong-dan/the-kho.png" alt="Thẻ kho của mã BULONG M20x80: tổng nhập, tổng xuất, tồn và danh sách phiếu theo ngày" width="1280" height="720" loading="lazy">
         <figcaption>Thẻ kho: tồn đầu, rồi từng lần nhập/xuất, tồn cộng dồn ở cột Tồn sau.</figcaption></figure>
 
@@ -299,7 +301,7 @@
         (dòng "Bạn đang khóa mã này đến …"). Trong lúc đó người khác thấy dòng mã đó ở bảng Tồn có nhãn <b>Đang khóa: tên bạn</b>
         và không lưu được phiếu nhập/xuất mã đó. Các mã khác vẫn làm song song bình thường.
         Khóa tự mở khi bạn lưu phiếu, đổi hoặc xóa mã, đăng xuất, đóng trang hoặc để phiếu 30 phút không đụng tới (sau đó 5 phút).
-        Ai khóa quá lâu thì admin bấm <b>Mở khóa mã này</b>.</p>
+        Không ai mở khóa được phiếu người khác đang làm, trừ tài khoản <b>baolt1@daidung.vn</b> (nút <b>Mở khóa mã này</b>).</p>
       <figure><img src="huong-dan/phieu-giu-cho.png" alt="Chọn mã đang bị kho1 khóa: dải cảnh báo ĐANG KHÓA, nút Lưu phiếu bị khóa" width="1280" height="720" loading="lazy">
         <figcaption>Mã đang bị kho1 khóa: chờ kho1 lưu xong, web tự thử lại mỗi phút.</figcaption></figure>
       <p>Tên SAP, batch, vị trí… chưa có trong danh mục sẽ hiện chữ xanh <i>"Mới · sẽ tự thêm vào danh mục khi lưu"</i>.
@@ -345,7 +347,7 @@
         <dt>Bấm Lưu mà báo "ÂM KHO" hoặc "ÂM VỊ TRÍ"?</dt>
         <dd>Số xuất lớn hơn tồn của mã đó, hoặc của vị trí đã chọn. Chọn vị trí khác còn hàng, hoặc kiểm tra lại Tên SAP và Batch.</dd>
         <dt>Báo "ĐANG KHÓA"?</dt>
-        <dd>Người khác đang lập phiếu cùng mã. Chờ họ lưu xong: web tự thử lại mỗi phút, khóa bỏ dở tự hết sau vài phút. Gấp thì nhờ admin mở khóa.</dd>
+        <dd>Người khác đang lập phiếu cùng mã. Chờ họ lưu xong: web tự thử lại mỗi phút, khóa bỏ dở tự hết sau vài phút. Gấp thì nhờ baolt1 mở khóa.</dd>
         <dt>Quên mật khẩu?</dt>
         <dd>Nhờ admin đặt lại mật khẩu trong mục Người dùng.</dd>
         <dt>Dùng trên điện thoại?</dt>

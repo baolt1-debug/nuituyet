@@ -73,13 +73,12 @@ async function khoiDong() {
   $('email-dn').textContent = tenTk(session.user.email);
   DS_KHO.forEach(k => $('f_nguon').add(new Option(k.ten, k.ma)));
   $('f_ngay').value = homNay();
+  toiId = session.user.id; // trước taiTon: khóa của chính mình không hiện thành "Đang khóa"
   taiTon(0);
   taiGoiY();
   // chỉ ẩn nút; database mới là nơi chặn: Người dùng theo vai trò admin, Nhật ký theo id trong private.xem_nhat_ky()
   const { data: hs } = await goi(sb.from('nguoi_dung').select('vai_tro').eq('id', session.user.id).maybeSingle());
-  laAdmin = hs?.vai_tro === 'admin';
-  $('tab-nguoidung').hidden = !laAdmin;
-  toiId = session.user.id;
+  $('tab-nguoidung').hidden = hs?.vai_tro !== 'admin';
   xemNk = session.user.email === 'baolt1@daidung.vn';
   $('tab-nhatky').hidden = !xemNk;
   if (xemNk) napNguoiLoc();
@@ -190,14 +189,18 @@ async function taiTon(p) {
   const [{ data, count, error }, khoa] = await Promise.all([goi(q), goi(sb.from('giu_cho').select('nguoi_id,email,ten_sap,batch'))]);
   if (!conMoi()) return;
   dangTai('tonBody', false);
-  if (error) { $('tonDem').textContent = ''; $('tonBody').innerHTML = dongTrong(10, 'Lỗi tải tồn kho: ' + esc(error.message)); return; }
+  if (error) { $('tonDem').textContent = ''; $('tonBody').innerHTML = dongTrong(11, 'Lỗi tải tồn kho: ' + esc(error.message)); return; }
   // mã người khác đang lập phiếu (RLS chỉ trả khóa còn hạn); lỗi thì thôi không hiện khóa
   const dangKhoa = new Map((khoa.data || []).filter(k => k.nguoi_id !== toiId).map(k => [k.ten_sap + '\u001f' + k.batch, tenTk(k.email) || 'người khác']));
+  const nut = (lam, chu, tat) => `<button type="button" class="nut nho" data-lam="${lam}"${tat ? ' disabled' : ''}>${chu}</button>`;
   $('tonBody').innerHTML = data.map(r => { const ai = dangKhoa.get(r.ten_sap + '\u001f' + r.batch); return `<tr class="mo-the${ai ? ' khoa' : ''}" tabindex="0" data-sap="${esc(r.ten_sap)}" data-batch="${esc(r.batch)}">
-    <td class="ten">${esc(r.ten_sap)}${ai ? ` <span class="tag khoa" title="${esc(ai)} đang lập phiếu mã này; người khác tạm chưa lập phiếu được">Đang khóa: ${esc(ai)}</span>` : ''}</td><td>${esc(r.batch)}</td><td>${esc(r.dvt)}</td><td>${esc(r.chung_loai)}</td><td>${esc(tenCacKho(r.nguon))}</td>
+    <td class="ten">${esc(r.ten_sap)}</td><td>${esc(r.batch)}</td><td>${esc(r.dvt)}</td><td>${esc(r.chung_loai)}</td><td>${esc(tenCacKho(r.nguon))}</td>
     <td>${esc(r.vi_tri)}</td>
     <td class="so">${so(r.nhap)}</td><td class="so">${so(r.xuat)}</td><td class="so ton ${r.ton < 0 ? 'am' : ''}">${so(r.ton)}</td>
-    <td>${ngay(r.ngay_cuoi)}</td></tr>`; }).join('') || dongTrong(10, 'Không có mã nào khớp bộ lọc.');
+    <td class="thao-tac">${ai
+      ? `<span class="tag khoa" title="${esc(ai)} đang lập phiếu mã này; người khác tạm chưa lập phiếu được">Khóa: ${esc(ai)}</span>`
+      : nut('NHẬP', 'Nhập') + nut('XUẤT', 'Xuất', !(r.ton > 0))}</td>
+    <td>${ngay(r.ngay_cuoi)}</td></tr>`; }).join('') || dongTrong(11, 'Không có mã nào khớp bộ lọc.');
   const soTrang = Math.max(1, Math.ceil(count / TRANG));
   $('tonDem').textContent = `${count.toLocaleString('vi-VN')} mã · trang ${tonTrang + 1}/${soTrang}`;
   $('tonTruoc').disabled = tonTrang === 0;
@@ -208,8 +211,22 @@ let hoanTim; // gõ tới đâu tìm tới đó, chờ ngưng gõ 150 ms cho đ�
 $('tonQ').addEventListener('input', () => { clearTimeout(hoanTim); hoanTim = setTimeout(() => taiTon(0), 150); });$('tonTruoc').onclick = () => taiTon(tonTrang - 1);
 $('tonSau').onclick = () => taiTon(tonTrang + 1);
 const moTheTuDong = tr => tr && moThe(tr.dataset.sap, tr.dataset.batch);
-$('tonBody').onclick = e => moTheTuDong(e.target.closest('tr[data-sap]'));
-$('tonBody').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); moTheTuDong(e.target.closest('tr[data-sap]')); } };
+$('tonBody').onclick = e => {
+  const tr = e.target.closest('tr[data-sap]'), b = e.target.closest('button[data-lam]');
+  if (!tr) return;
+  const { sap, batch } = tr.dataset;
+  if (!b) return moThe(sap, batch);
+  // Nhập / Xuất: mở phiếu điền sẵn mã + batch; capNhatTon tự khóa mã và lấy Đvt / Chủng loại / Kho
+  document.querySelector(`input[name=loai_hinh][value="${b.dataset.lam}"]`).checked = true;
+  $('f_ten_sap').value = sap; $('f_batch').value = batch; $('f_so_luong').value = '';
+  moTab('phieu');
+  capNhatTon();
+  $('f_so_luong').focus();
+};
+$('tonBody').onkeydown = e => {
+  if (e.target.closest('button')) return; // Enter trên nút là bấm nút đó
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); moTheTuDong(e.target.closest('tr[data-sap]')); }
+};
 
 // ---------- thẻ kho 1 mã (modal) ----------
 const theMoi = moiNhat();
@@ -469,7 +486,7 @@ function xemTruoc() { // báo trước trên giao diện; chặn thật nằm �
   $('luu').disabled = !!chan || tonHienTai == null;
   $('ttGiu').textContent = khoaHet && gon($('f_ten_sap').value)
     ? `Bạn đang khóa mã này đến ${khoaHet.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}: người khác tạm chưa lập phiếu mã này được.` : '';
-  $('traGiu').hidden = !laAdmin || !loiKhoa.startsWith('ĐANG KHÓA');
+  $('traGiu').hidden = !xemNk || !loiKhoa.startsWith('ĐANG KHÓA'); // chỉ baolt1 (database cũng chặn)
 }
 
 // ---------- khóa mã: ai chọn Tên SAP + Batch thì khóa mã đó tới khi lưu xong / đổi mã / đăng xuất (hết hạn 5 phút, gia hạn mỗi phút) ----------
@@ -485,7 +502,7 @@ function moKhoa() {
   if (khoaHet) goi(sb.rpc('bo_giu_cho'));
   khoaHet = null; loiKhoa = '';
 }
-$('traGiu').onclick = async () => { // admin mở khóa người khác giữ quá lâu (database kiểm tra quyền admin)
+$('traGiu').onclick = async () => { // baolt1 mở khóa người khác giữ quá lâu (database kiểm tra: private.xem_nhat_ky)
   if (!confirm('Mở khóa mã này? Người đang khóa sẽ không lưu được phiếu mã này cho tới khi chọn lại mã.')) return;
   const { error } = await goi(sb.rpc('tra_giu_cho', { p_ten_sap: gon($('f_ten_sap').value), p_batch: gon($('f_batch').value) }));
   if (error) return bao($('baoPhieu'), error.message);
@@ -610,7 +627,7 @@ $('dmBody').onclick = async e => {
 
 // ---------- người dùng (chỉ admin) ----------
 const VAI_TRO = { admin: 'Admin', nhan_vien: 'Nhân viên' };
-let toiId = null, xemNk = false, laAdmin = false; // id tài khoản đang đăng nhập; có phải người giữ nhật ký không
+let toiId = null, xemNk = false; // id tài khoản đang đăng nhập; có phải người giữ nhật ký không
 // chỉ để ẩn nút; database quyết định thật (public.duoc_dat_lai_mat_khau)
 const duocDatLai = r => xemNk || r.vai_tro === 'nhan_vien' || r.id === toiId;
 async function taiNd() {
