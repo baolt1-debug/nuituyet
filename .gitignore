@@ -4,5 +4,7 @@
 .agents/
 .claude/skills/
 .claude/settings.local.json
+# bản vẽ và file kiểm tra của archify (sơ đồ dùng trong web nằm ở web/luong-cong-viec.html)
+.archify/
 # file sinh ra khi chạy Python
 __pycache__/
