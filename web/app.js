@@ -74,12 +74,12 @@ async function khoiDong() {
   DS_KHO.forEach(k => $('f_nguon').add(new Option(k.ten, k.ma)));
   $('f_ngay').value = homNay();
   toiId = session.user.id; // trước taiTon: khóa của chính mình không hiện thành "Đang khóa"
+  xemNk = session.user.email === 'baolt1@daidung.vn'; // trước taiTon: nút Mở khóa ở bảng Tồn
   taiTon(0);
   taiGoiY();
   // chỉ ẩn nút; database mới là nơi chặn: Người dùng theo vai trò admin, Nhật ký theo id trong private.xem_nhat_ky()
   const { data: hs } = await goi(sb.from('nguoi_dung').select('vai_tro').eq('id', session.user.id).maybeSingle());
   $('tab-nguoidung').hidden = hs?.vai_tro !== 'admin';
-  xemNk = session.user.email === 'baolt1@daidung.vn';
   $('tab-nhatky').hidden = !xemNk;
   if (xemNk) napNguoiLoc();
   const t = location.hash.slice(1); // F5 thì ở lại đúng trang đang mở (tab ghi trên địa chỉ web: #lichsu…)
@@ -197,8 +197,8 @@ async function taiTon(p) {
     <td class="ten">${esc(r.ten_sap)}</td><td>${esc(r.batch)}</td><td>${esc(r.dvt)}</td><td>${esc(r.chung_loai)}</td><td>${esc(tenCacKho(r.nguon))}</td>
     <td>${esc(r.vi_tri)}</td>
     <td class="so">${so(r.nhap)}</td><td class="so">${so(r.xuat)}</td><td class="so ton ${r.ton < 0 ? 'am' : ''}">${so(r.ton)}</td>
-    <td class="thao-tac">${ai
-      ? `<span class="tag khoa" title="${esc(ai)} đang lập phiếu mã này; người khác tạm chưa lập phiếu được">Khóa: ${esc(ai)}</span>`
+    <td class="thao-tac">${ai ? (xemNk ? nut('mo-khoa', 'Mở khóa: ' + esc(ai))
+      : `<span class="tag khoa" title="${esc(ai)} đang lập phiếu mã này; người khác tạm chưa lập phiếu được">Khóa: ${esc(ai)}</span>`)
       : nut('NHẬP', 'Nhập') + nut('XUẤT', 'Xuất', !(r.ton > 0))}</td>
     <td>${ngay(r.ngay_cuoi)}</td></tr>`; }).join('') || dongTrong(11, 'Không có mã nào khớp bộ lọc.');
   const soTrang = Math.max(1, Math.ceil(count / TRANG));
@@ -211,11 +211,18 @@ let hoanTim; // gõ tới đâu tìm tới đó, chờ ngưng gõ 150 ms cho đ�
 $('tonQ').addEventListener('input', () => { clearTimeout(hoanTim); hoanTim = setTimeout(() => taiTon(0), 150); });$('tonTruoc').onclick = () => taiTon(tonTrang - 1);
 $('tonSau').onclick = () => taiTon(tonTrang + 1);
 const moTheTuDong = tr => tr && moThe(tr.dataset.sap, tr.dataset.batch);
-$('tonBody').onclick = e => {
+$('tonBody').onclick = async e => {
   const tr = e.target.closest('tr[data-sap]'), b = e.target.closest('button[data-lam]');
   if (!tr) return;
   const { sap, batch } = tr.dataset;
   if (!b) return moThe(sap, batch);
+  if (b.dataset.lam === 'mo-khoa') { // chỉ baolt1 thấy nút; database cũng chặn người khác (private.xem_nhat_ky)
+    if (!confirm(`Mở khóa ${sap}${batch ? ' / ' + batch : ''}? Người đang khóa sẽ không lưu được phiếu mã này cho tới khi chọn lại mã.`)) return;
+    b.disabled = true;
+    const { error } = await goi(sb.rpc('tra_giu_cho', { p_ten_sap: sap, p_batch: batch }));
+    if (error) { b.disabled = false; return alert(error.message); }
+    return taiTon(tonTrang);
+  }
   // Nhập / Xuất: mở phiếu điền sẵn mã + batch; capNhatTon tự khóa mã và lấy Đvt / Chủng loại / Kho
   document.querySelector(`input[name=loai_hinh][value="${b.dataset.lam}"]`).checked = true;
   $('f_ten_sap').value = sap; $('f_batch').value = batch; $('f_so_luong').value = '';
