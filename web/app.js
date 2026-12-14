@@ -100,7 +100,7 @@ $('dangNhap').onsubmit = async e => {
   location.reload();
 };
 $('dangXuat').onclick = async () => {
-  await boGiuCho();
+  if (khoaHet) await goi(sb.rpc('bo_giu_cho')); // mở khóa mã đang lập phiếu
   const { error } = await goi(sb.auth.signOut());
   if (error) await sb.auth.signOut({ scope: 'local' }); // mất mạng vẫn phải xóa phiên trên máy (máy kho dùng chung)
   location.reload();
@@ -187,15 +187,17 @@ async function taiTon(p) {
     q = q.or([`tim.ilike.${v}`, ...kho].join(','));
   }
   $('tonDem').textContent = 'Đang tải…'; dangTai('tonBody', true);
-  const { data, count, error } = await goi(q);
+  const [{ data, count, error }, khoa] = await Promise.all([goi(q), goi(sb.from('giu_cho').select('nguoi_id,email,ten_sap,batch'))]);
   if (!conMoi()) return;
   dangTai('tonBody', false);
   if (error) { $('tonDem').textContent = ''; $('tonBody').innerHTML = dongTrong(10, 'Lỗi tải tồn kho: ' + esc(error.message)); return; }
-  $('tonBody').innerHTML = data.map(r => `<tr class="mo-the" tabindex="0" data-sap="${esc(r.ten_sap)}" data-batch="${esc(r.batch)}">
-    <td class="ten">${esc(r.ten_sap)}</td><td>${esc(r.batch)}</td><td>${esc(r.dvt)}</td><td>${esc(r.chung_loai)}</td><td>${esc(tenCacKho(r.nguon))}</td>
+  // mã người khác đang lập phiếu (RLS chỉ trả khóa còn hạn); lỗi thì thôi không hiện khóa
+  const dangKhoa = new Map((khoa.data || []).filter(k => k.nguoi_id !== toiId).map(k => [k.ten_sap + '\u001f' + k.batch, tenTk(k.email) || 'người khác']));
+  $('tonBody').innerHTML = data.map(r => { const ai = dangKhoa.get(r.ten_sap + '\u001f' + r.batch); return `<tr class="mo-the${ai ? ' khoa' : ''}" tabindex="0" data-sap="${esc(r.ten_sap)}" data-batch="${esc(r.batch)}">
+    <td class="ten">${esc(r.ten_sap)}${ai ? ` <span class="tag khoa" title="${esc(ai)} đang lập phiếu mã này; người khác tạm chưa lập phiếu được">Đang khóa: ${esc(ai)}</span>` : ''}</td><td>${esc(r.batch)}</td><td>${esc(r.dvt)}</td><td>${esc(r.chung_loai)}</td><td>${esc(tenCacKho(r.nguon))}</td>
     <td>${esc(r.vi_tri)}</td>
     <td class="so">${so(r.nhap)}</td><td class="so">${so(r.xuat)}</td><td class="so ton ${r.ton < 0 ? 'am' : ''}">${so(r.ton)}</td>
-    <td>${ngay(r.ngay_cuoi)}</td></tr>`).join('') || dongTrong(10, 'Không có mã nào khớp bộ lọc.');
+    <td>${ngay(r.ngay_cuoi)}</td></tr>`; }).join('') || dongTrong(10, 'Không có mã nào khớp bộ lọc.');
   const soTrang = Math.max(1, Math.ceil(count / TRANG));
   $('tonDem').textContent = `${count.toLocaleString('vi-VN')} mã · trang ${tonTrang + 1}/${soTrang}`;
   $('tonTruoc').disabled = tonTrang === 0;
@@ -365,20 +367,21 @@ const loaiHinh = () => document.querySelector('input[name=loai_hinh]:checked').v
 async function capNhatTon() {
   const sap = gon($('f_ten_sap').value), batch = gon($('f_batch').value);
   const conMoi = phieuMoi();
-  tonHienTai = null; viTri = []; giuKhac = [];
+  tonHienTai = null; viTri = [];
   $('tonMa').textContent = sap ? sap + (batch ? ' · Batch ' + batch : ' · không batch') : 'Chưa chọn mã';
-  if (!sap) { $('tonHienTai').textContent = '—'; return xemTruoc(); }
+  if (!sap) { $('tonHienTai').textContent = '—'; moKhoa(); return xemTruoc(); }
   $('tonHienTai').textContent = '…';
-  const [ton, vt, giu] = await Promise.all([
+  // shortcut: đổi mã liên tục thì 2 lần khóa có thể tới máy chủ sai thứ tự; lần gia hạn sau (≤ 1 phút) khóa lại đúng mã đang chọn
+  const [ton, vt, khoa] = await Promise.all([
     goi(sb.from('ton_kho').select('batch,ton,dvt,chung_loai,nguon').eq('ten_sap', sap)),
     goi(sb.from('ton_vi_tri').select('vi_tri,ton').eq('ten_sap', sap).eq('batch', batch).order('ton', { ascending: false })),
-    goi(sb.from('giu_cho').select('nguoi_id,email,vi_tri,so_luong').eq('ten_sap', sap).eq('batch', batch)),
+    goi(sb.rpc('khoa_ma', { p_ten_sap: sap, p_batch: batch })),
   ]);
   if (!conMoi()) return;
-  const error = ton.error || vt.error || giu.error;
+  datKhoa(khoa);
+  const error = ton.error || vt.error;
   if (error) { $('tonHienTai').textContent = '—'; xemTruoc(); return bao($('baoPhieu'), 'Không tải được tồn: ' + error.message); }
   viTri = vt.data.map(r => ({ ...r, ton: Number(r.ton) }));
-  giuKhac = giu.data.filter(r => r.nguoi_id !== toiId);
   batchCuaMa = ton.data; // ô Batch gợi ý các batch của mã này trước, kèm tồn
   const dong = ton.data.find(r => r.batch === batch) || ton.data[0];
   const dungBatch = dong?.batch === batch;
@@ -411,18 +414,15 @@ function veViTri(xuat, sl) {
   if ($('viTriTon').hidden) return null;
   const nhap = gon($('f_vi_tri').value), chon = nhap.toLowerCase();
   const co = conHang();
-  // số trên nút = khả dụng (tồn trừ phần người khác đang giữ tại vị trí đó)
   $('dsViTri').innerHTML = co.map(r => `<button type="button" data-vt="${esc(r.vi_tri)}" aria-pressed="${r.vi_tri.toLowerCase() === chon}">
-      <span class="${r.vi_tri ? '' : 'khong-ro'}">${esc(r.vi_tri || 'Chưa ghi vị trí')}</span><b>${so(lamTron(r.ton - giuTai(r.vi_tri)))}</b></button>`).join('')
+      <span class="${r.vi_tri ? '' : 'khong-ro'}">${esc(r.vi_tri || 'Chưa ghi vị trí')}</span><b>${so(r.ton)}</b></button>`).join('')
     || '<span class="mo">Không vị trí nào còn hàng.</span>';
   // ô Vị trí trống = xuất từ nhóm "Chưa ghi vị trí"
-  const tonThat = viTri.find(x => x.vi_tri.toLowerCase() === chon)?.ton ?? 0;
-  const giuVT = giuTai(nhap), tonVT = lamTron(tonThat - giuVT);
+  const tonVT = viTri.find(x => x.vi_tri.toLowerCase() === chon)?.ton ?? 0;
   let vuot = null;
   if (sl > 0 && sl > tonVT) {
-    vuot = sl <= tonThat ? `Người khác đang giữ ${so(giuVT)} tại ${nhap || 'nhóm Chưa ghi vị trí'}; chỉ còn khả dụng ${so(Math.max(tonVT, 0))}.`
-      : !nhap ? (co.length ? 'Chưa chọn vị trí xuất. Chọn một vị trí còn hàng ở danh sách.' : 'Không vị trí nào còn hàng để xuất.')
-      : tonThat > 0 ? `Âm vị trí: ${nhap} chỉ còn ${so(tonThat)}, không xuất được ${so(sl)}.`
+    vuot = !nhap ? (co.length ? 'Chưa chọn vị trí xuất. Chọn một vị trí còn hàng ở danh sách.' : 'Không vị trí nào còn hàng để xuất.')
+      : tonVT > 0 ? `Âm vị trí: ${nhap} chỉ còn ${so(tonVT)}, không xuất được ${so(sl)}.`
       : `Vị trí ${nhap} không còn hàng của mã này.`;
   }
   $('viTriGhiChu').textContent = viTri.some(r => !r.vi_tri && r.ton !== 0)
@@ -457,85 +457,51 @@ function xemTruoc() { // báo trước trên giao diện; chặn thật nằm �
   $('nhanNv').textContent = xuat ? 'Nhân viên xuất kho' : 'Nhân viên nhập kho';
   const sau = tonHienTai == null ? null : lamTron(tonHienTai + bienDong);
   const vuot = xuat && sl > 0 && sau != null && sau < 0;
-  const giu = xuat ? giuTai(null) : 0, khaDung = lamTron(tonHienTai - giu);
-  const vuotGiu = !vuot && xuat && sl > 0 && tonHienTai != null && sl > khaDung;
   $('nhanBienDong').textContent = xuat ? 'Xuất' : 'Nhập';
   $('tonBienDong').textContent = sl ? soDau(bienDong) : '—';
   $('tonBienDong').className = sl ? (xuat ? 'am' : 'duong') : '';
   $('tonSauPhieu').textContent = sl && sau != null ? so(sau) : '—';
   $('tonSauPhieu').className = vuot ? 'am' : '';
-  $('nhanGiu').hidden = $('tonGiu').hidden = !giu;
-  $('tonGiu').textContent = soDau(-giu);
   const vuotViTri = veViTri(xuat, sl);
-  const sai = vuot || vuotGiu || vuotViTri;
-  // giữ chỗ khi phiếu xuất hợp lệ; còn đang tải tồn thì để nguyên chỗ đang giữ
-  const sap = gon($('f_ten_sap').value);
-  if (tonHienTai != null || !sap)
-    dongBoGiu(xuat && sl > 0 && sap && !sai ? JSON.stringify([sap, gon($('f_batch').value), gon($('f_vi_tri').value), sl]) : '');
-  $('canhBao').textContent = vuot ? 'Âm kho: số xuất lớn hơn tồn hiện tại, không lưu được.'
-    : vuotGiu ? `Người khác đang giữ ${so(giu)}; chỉ còn khả dụng ${so(Math.max(khaDung, 0))}, không lưu được.`
-    : vuotViTri || loiGiu;
-  $('soTon').classList.toggle('vuot', !!(sai || loiGiu));
-  $('luu').disabled = !!(sai || loiGiu) || tonHienTai == null;
-  const ds = xuat ? giuKhac.map(r => `${tenTk(r.email) || 'Không rõ'} ${so(r.so_luong)}${r.vi_tri ? ' (' + r.vi_tri + ')' : ''}`) : [];
-  $('ttGiu').textContent = [
-    giuCho && khoaMuon && giuCho.khoa === khoaMuon ? `Đã giữ chỗ ${so(sl)} đến ${giuCho.het.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.` : '',
-    ds.length ? 'Người khác đang giữ: ' + ds.join(', ') + '.' : '',
-  ].filter(Boolean).join(' ');
-  $('traGiu').hidden = !laAdmin || !ds.length;
+  const chan = loiKhoa || (vuot ? 'Âm kho: số xuất lớn hơn tồn hiện tại, không lưu được.' : vuotViTri);
+  $('canhBao').textContent = chan || '';
+  $('soTon').classList.toggle('vuot', !!chan);
+  $('luu').disabled = !!chan || tonHienTai == null;
+  $('ttGiu').textContent = khoaHet && gon($('f_ten_sap').value)
+    ? `Bạn đang khóa mã này đến ${khoaHet.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}: người khác tạm chưa lập phiếu mã này được.` : '';
+  $('traGiu').hidden = !laAdmin || !loiKhoa.startsWith('ĐANG KHÓA');
 }
 
-// ---------- giữ chỗ: phiếu XUẤT đang soạn giữ số lượng 5 phút (gia hạn mỗi phút) để người khác không xuất chồng ----------
-// Database quyết định (giu_cho_xuat + trigger chống âm kho); ở đây chỉ gửi yêu cầu và hiện kết quả.
-let giuKhac = [];   // chỗ người khác đang giữ của mã đang chọn [{ email, vi_tri, so_luong }]
-let giuCho = null;  // chỗ mình đang giữ { khoa, het }
-let khoaMuon = '';  // chỗ cần giữ theo phiếu đang soạn: JSON [sap, batch, vi_tri, sl]; '' = không cần
-let loiGiu = '';    // câu máy chủ từ chối giữ chỗ
-let henGiu = null, hangGiu = Promise.resolve(); // gõ xong 0,5 giây mới gửi; các lần gửi chạy lần lượt
-const giuTai = vt => giuKhac.filter(r => vt == null || (r.vi_tri || '').toLowerCase() === vt.toLowerCase())
-  .reduce((s, r) => s + Number(r.so_luong), 0); // vt null = mọi vị trí
-function dongBoGiu(khoa) {
-  if (khoa === khoaMuon) return;
-  khoaMuon = khoa; loiGiu = '';
-  clearTimeout(henGiu);
-  henGiu = setTimeout(guiGiu, 500);
+// ---------- khóa mã: ai chọn Tên SAP + Batch thì khóa mã đó tới khi lưu xong / đổi mã / đăng xuất (hết hạn 5 phút, gia hạn mỗi phút) ----------
+// Database quyết định (khoa_ma + trigger chống âm kho); ở đây chỉ gửi yêu cầu và hiện kết quả.
+let khoaHet = null; // mình đang khóa mã đang chọn đến lúc nào (null = không khóa)
+let loiKhoa = '';   // câu máy chủ từ chối khóa (thường là người khác đang khóa)
+function datKhoa({ data, error }) {
+  khoaHet = error ? null : new Date(data);
+  loiKhoa = error ? error.message : '';
+  if (error) goi(sb.rpc('bo_giu_cho')); // bị từ chối thì nhả luôn mã mình khóa trước đó, đừng giữ không
 }
-function guiGiu() {
-  clearTimeout(henGiu); henGiu = null;
-  const khoa = khoaMuon;
-  return hangGiu = hangGiu.then(async () => {
-    if (khoa !== khoaMuon) return; // đã đổi tiếp; lần gửi sau lo
-    if (!khoa) { if (giuCho) { giuCho = null; await goi(sb.rpc('bo_giu_cho')); } return; }
-    const [p_ten_sap, p_batch, p_vi_tri, p_so_luong] = JSON.parse(khoa);
-    const { data, error } = await goi(sb.rpc('giu_cho_xuat', { p_ten_sap, p_batch, p_vi_tri, p_so_luong }));
-    if (!error) giuCho = { khoa, het: new Date(data) }; // lỗi thì máy chủ vẫn giữ chỗ cũ (nếu có)
-    if (khoa !== khoaMuon) return;
-    loiGiu = error ? error.message : '';
-    if (error) capNhatTon(); else xemTruoc(); // bị từ chối: tải lại tồn + chỗ người khác giữ để hiện rõ ai giữ
-  });
+function moKhoa() {
+  if (khoaHet) goi(sb.rpc('bo_giu_cho'));
+  khoaHet = null; loiKhoa = '';
 }
-async function boGiuCho() { // khi đăng xuất (đóng trang thì chỗ tự hết hạn sau 5 phút)
-  clearTimeout(henGiu); henGiu = null; khoaMuon = '';
-  await hangGiu;
-  if (giuCho) { giuCho = null; await goi(sb.rpc('bo_giu_cho')); }
-}
-$('traGiu').onclick = async () => { // admin trả chỗ người khác giữ quá lâu (database kiểm tra quyền admin)
-  if (!confirm('Trả hết các chỗ người khác đang giữ của mã này? Ai vẫn đang soạn phiếu sẽ tự giữ lại nếu còn đủ hàng.')) return;
-  const { data, error } = await goi(sb.rpc('tra_giu_cho', { p_ten_sap: gon($('f_ten_sap').value), p_batch: gon($('f_batch').value) }));
+$('traGiu').onclick = async () => { // admin mở khóa người khác giữ quá lâu (database kiểm tra quyền admin)
+  if (!confirm('Mở khóa mã này? Người đang khóa sẽ không lưu được phiếu mã này cho tới khi chọn lại mã.')) return;
+  const { error } = await goi(sb.rpc('tra_giu_cho', { p_ten_sap: gon($('f_ten_sap').value), p_batch: gon($('f_batch').value) }));
   if (error) return bao($('baoPhieu'), error.message);
-  bao($('baoPhieu'), `Đã trả ${data} chỗ đang giữ.`, true);
-  capNhatTon();
+  bao($('baoPhieu'), 'Đã mở khóa mã này.', true);
+  capNhatTon(); // khóa lại cho mình
 };
-let lanThaoTac = Date.now(); // phiếu bỏ đó 30 phút thì thôi gia hạn: chỗ giữ tự hết sau 5 phút, gõ lại thì giữ lại
+let lanThaoTac = Date.now(); // phiếu bỏ đó 30 phút thì thôi gia hạn: khóa tự hết sau 5 phút, gõ lại thì khóa lại
 ['input', 'click'].forEach(ev => $('phieu').addEventListener(ev, () => { lanThaoTac = Date.now(); }));
-setInterval(async () => { // gia hạn chỗ đang giữ và xem lại chỗ người khác giữ; tab bị ẩn thì thôi
-  if (document.hidden || $('app').hidden || Date.now() - lanThaoTac > 30 * 60000) return;
-  if (khoaMuon && !henGiu) guiGiu();
+setInterval(async () => { // tab bị ẩn thì thôi
+  if (document.hidden || $('app').hidden) return;
+  if (tabMo === 'ton') taiTon(tonTrang); // cập nhật dòng đang bị khóa
   const sap = gon($('f_ten_sap').value), batch = gon($('f_batch').value);
-  if (tabMo !== 'phieu' || !sap || tonHienTai == null) return;
-  const { data, error } = await goi(sb.from('giu_cho').select('nguoi_id,email,vi_tri,so_luong').eq('ten_sap', sap).eq('batch', batch));
-  if (error || sap !== gon($('f_ten_sap').value) || batch !== gon($('f_batch').value)) return;
-  giuKhac = data.filter(r => r.nguoi_id !== toiId);
+  if (!sap || tonHienTai == null || Date.now() - lanThaoTac > 30 * 60000) return;
+  const kq = await goi(sb.rpc('khoa_ma', { p_ten_sap: sap, p_batch: batch })); // gia hạn; đang bị người khác khóa thì thử lại
+  if (sap !== gon($('f_ten_sap').value) || batch !== gon($('f_batch').value)) return;
+  datKhoa(kq);
   xemTruoc();
 }, 60000);
 ['f_ten_sap', 'f_batch'].forEach(id => $(id).addEventListener('change', capNhatTon));
@@ -554,12 +520,9 @@ $('phieu').onsubmit = async e => {
   if (!(dong.so_luong > 0)) return bao($('baoPhieu'), 'Số lượng phải lớn hơn 0.');
   const moi = GOI_Y.filter(l => !$('moi_' + l).hidden && dong[l]).map(l => `${LOAI_DM[l]} "${dong[l]}"`);
   $('luu').disabled = true;
-  if (henGiu) guiGiu(); // số vừa gõ chưa kịp giữ chỗ: giữ ngay rồi mới lưu
-  await hangGiu;
-  if (loiGiu) return xemTruoc();
   const { error } = await goi(sb.from('giao_dich').insert(dong));
   if (error) { bao($('baoPhieu'), error.message); $('luu').disabled = false; return capNhatTon(); }
-  clearTimeout(henGiu); henGiu = null; giuCho = null; khoaMuon = ''; // lưu xong database đã trả chỗ đang giữ
+  khoaHet = null; // lưu xong database đã mở khóa; capNhatTon bên dưới khóa lại nếu còn soạn tiếp mã này
   bao($('baoPhieu'), `Đã lưu phiếu ${dong.loai_hinh.toLowerCase()} ${so(dong.so_luong)} ${dong.dvt || ''} · ${dong.ten_sap}${dong.batch ? ' · ' + dong.batch : ''}.`
     + (moi.length ? ` Đã thêm vào danh mục: ${moi.join(', ')}.` : ''), true);
   GOI_Y.forEach(l => themGoiY(l, dong[l]));

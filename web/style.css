@@ -159,6 +159,8 @@ td.ton { font-weight: 600; }
 .tag.nhap { background: #E3F1E4; color: #1F6A24; } /* đậm hơn --xanh để chữ nhỏ trên nền xanh nhạt đạt 4.5:1 */
 .tag.xuat { background: #FBE6E6; color: var(--do); }
 .tag.dau { background: #E8ECEF; color: var(--thep-2); }
+.tag.khoa { background: var(--vang); color: var(--muc); margin-left: 6px; white-space: nowrap; }
+tbody tr.khoa td { background: #FFF8DC; }
 
 /* ---------- thông báo ---------- */
 .bao { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--r); font-size: 13.5px; border-left: 4px solid; }
