@@ -1,3 +1,5 @@
+-- !!! ĐÃ CHẠY VÀ ĐÃ BỊ FILE 18 (khóa mã) THAY THẾ. ĐỪNG CHẠY LẠI: file 18 đã xóa cột so_luong / vi_tri nên file này sẽ báo lỗi
+-- "column so_luong does not exist". Chỉ giữ lại để xem lịch sử.
 -- Giữ chỗ khi nhiều người cùng soạn phiếu XUẤT một mã.
 -- Vấn đề: A và B cùng thấy tồn 100, A soạn xuất 80, B soạn xuất 50 -> người bấm Lưu sau mới biết bị ÂM KHO.
 -- Cách làm: khi đang soạn phiếu xuất, web gọi giu_cho_xuat() để giữ số lượng đó trong 5 phút (web gia hạn mỗi phút).
@@ -6,7 +8,6 @@
 --   Lưu phiếu xong thì chỗ giữ của chính người đó tự xóa. Mỗi người giữ tối đa 1 chỗ (đang soạn 1 phiếu).
 -- Cùng khóa pg_advisory_xact_lock theo Tên SAP + Batch với trigger, nên giữ chỗ và lưu phiếu không chen nhau.
 -- Phiếu NHẬP / TỒN ĐẦU và khôi phục từ nhật ký không bị giữ chỗ chặn (database vẫn chặn âm kho như cũ).
--- Chạy được nhiều lần.
 
 create table if not exists public.giu_cho (
   nguoi_id uuid primary key references auth.users (id) on delete cascade,
