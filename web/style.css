@@ -105,6 +105,11 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--thep); }
 .nut.nho { padding: 4px 10px; font-size: 13px; }
 .nut:disabled { opacity: .45; cursor: not-allowed; }
 
+/* sơ đồ luồng công việc nhúng trong tab */
+.so-do { display: block; width: 100%; height: calc(100vh - 190px); height: calc(100dvh - 190px); min-height: 420px;
+  border: 1px solid var(--vien); border-radius: var(--r); background: #fff; }
+.chan > a.nut { margin-left: auto; text-decoration: none; }
+
 /* ---------- bảng ---------- */
 .bang { overflow: auto; max-height: calc(100vh - 250px); max-height: calc(100dvh - 250px); border: 1px solid var(--vien); border-radius: var(--r); }
 .bang[aria-busy=true] tbody { opacity: .5; } /* đang tải kết quả mới: làm mờ kết quả cũ */

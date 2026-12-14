@@ -56,6 +56,9 @@
       <button role="tab" id="tab-nhatky" aria-controls="trang-nhatky" aria-selected="false" title="Nhật ký" hidden>
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>
         <span class="nhan">Nhật ký</span></button>
+      <button role="tab" id="tab-luong" aria-controls="trang-luong" aria-selected="false" title="Luồng công việc">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6"/></svg>
+        <span class="nhan">Luồng công việc</span></button>
     </nav>
     <div class="sb-chan">
       <span id="email-dn"></span>
@@ -232,6 +235,13 @@
         <span>Khôi phục = đảo ngược thao tác đó. Muốn lùi nhiều bước thì khôi phục lần lượt từ dòng mới nhất.</span>
         <span class="phan-trang"><button class="nut nho" id="nkTruoc">Trang trước</button><button class="nut nho" id="nkSau">Trang sau</button></span>
       </div>
+    </section>
+
+    <!-- LUỒNG CÔNG VIỆC (sơ đồ archify, tải khi mở tab) -->
+    <section id="trang-luong" class="khung" role="tabpanel" aria-labelledby="tab-luong" hidden>
+      <iframe id="soDo" class="so-do" title="Sơ đồ luồng công việc Kho Núi Tuyết"></iframe>
+      <div class="chan"><span>Sơ đồ từ đăng nhập, lập phiếu đến database. Bấm vào từng ô để xem dòng code tương ứng.</span>
+        <a class="nut nho" href="luong-cong-viec.html" target="_blank" rel="noopener">Mở toàn màn hình</a></div>
     </section>
   </main>
   </div>

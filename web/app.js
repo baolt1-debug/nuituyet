@@ -107,7 +107,7 @@ $('dangXuat').onclick = async () => {
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && !$('app').hidden) location.reload(); });
 
 // ---------- tab (chức năng trên sidebar) ----------
-const TABS = { ton: 'Tồn kho', phieu: 'Nhập / Xuất', lichsu: 'Lịch sử', danhmuc: 'Danh mục', nguoidung: 'Người dùng', nhatky: 'Nhật ký' };
+const TABS = { ton: 'Tồn kho', phieu: 'Nhập / Xuất', lichsu: 'Lịch sử', danhmuc: 'Danh mục', nguoidung: 'Người dùng', nhatky: 'Nhật ký', luong: 'Luồng công việc' };
 let tabMo = 'ton';
 Object.keys(TABS).forEach(t => $('tab-' + t).onclick = () => { moTab(t); dongMenu(); });
 function moTab(t) {
@@ -122,6 +122,7 @@ function moTab(t) {
   if (t === 'danhmuc') taiDm();
   if (t === 'nguoidung') taiNd();
   if (t === 'nhatky') taiNk(0);
+  if (t === 'luong' && !$('soDo').src) $('soDo').src = 'luong-cong-viec.html'; // ~1MB, chỉ tải khi mở
   if (t === 'phieu') $('f_ten_sap').focus();
 }
 function capNhatTieuDe() {
