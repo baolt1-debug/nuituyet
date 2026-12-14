@@ -4,6 +4,8 @@
 .agents/
 .claude/skills/
 .claude/settings.local.json
+# link Deploy Hook của Vercel: ai có link là kích hoạt dựng web được, chỉ giữ trên máy
+.vercel-deploy-hook
 # bản vẽ và file kiểm tra của archify (sơ đồ dùng trong web nằm ở web/luong-cong-viec.html)
 .archify/
 # file sinh ra khi chạy Python
