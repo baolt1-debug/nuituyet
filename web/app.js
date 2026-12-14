@@ -243,7 +243,8 @@ const lsMoi = moiNhat();
 async function taiLs(p) {
   lsTrang = Math.max(0, p);
   const conMoi = lsMoi();
-  let q = sb.from('giao_dich').select('*', { count: 'exact' }).order('ngay', { ascending: false, nullsFirst: false })
+  // estimated: dưới 1.000 dòng đếm chính xác, trên thì lấy ước lượng của Postgres (đếm chính xác 1,3 triệu phiếu mất vài giây)
+  let q = sb.from('giao_dich').select('*', { count: 'estimated' }).order('ngay', { ascending: false, nullsFirst: false })
     .order('id', { ascending: false }).range(lsTrang * TRANG, lsTrang * TRANG + TRANG - 1);
   if ($('lsQ').value.trim()) q = q.ilike('ten_sap', like($('lsQ').value));
   if ($('lsLoai').value) q = q.eq('loai_hinh', $('lsLoai').value);
@@ -258,10 +259,10 @@ async function taiLs(p) {
     <td>${esc(r.batch)}</td><td class="so ${r.sl_bien_dong < 0 ? 'am' : 'duong'}">${soDau(Number(r.sl_bien_dong))}</td><td>${esc(r.dvt)}</td>
     <td>${esc(tenCacKho(r.nguon))}</td><td>${esc(r.vi_tri)}</td><td>${esc(r.nguoi_nhan)}</td><td>${esc(r.bo_phan)}</td><td>${esc(r.nv_xuat_kho)}</td>
     <td>${esc(tenTk(r.nguoi_cap_nhat))}</td><td>${esc(r.ghi_chu)}</td></tr>`).join('') || dongTrong(13, 'Không có giao dịch nào khớp bộ lọc.');
-  const soTrang = Math.max(1, Math.ceil(count / TRANG));
-  $('lsDem').textContent = `${count.toLocaleString('vi-VN')} giao dịch · trang ${lsTrang + 1}/${soTrang}`;
+  const soTrang = Math.max(lsTrang + 1, Math.ceil(count / TRANG));
+  $('lsDem').textContent = `${count > 1000 ? 'khoảng ' : ''}${count.toLocaleString('vi-VN')} giao dịch · trang ${lsTrang + 1}/${soTrang}`;
   $('lsTruoc').disabled = lsTrang === 0;
-  $('lsSau').disabled = lsTrang + 1 >= soTrang;
+  $('lsSau').disabled = data.length < TRANG; // số đếm có thể là ước lượng, nên dựa vào trang hiện tại có đầy hay không
 }
 $('locLs').onsubmit = e => { e.preventDefault(); taiLs(0); };
 $('lsTruoc').onclick = () => taiLs(lsTrang - 1);
